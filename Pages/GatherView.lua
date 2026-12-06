@@ -15,7 +15,6 @@ local CONTROL_ROW = 32
 local PANE_WIDTH, PANE_GAP = PAGE.paneWidth, PAGE.paneGap
 local SEARCH_WIDTH, SEARCH_MIN, MENU_WIDTH, CONTINENT_WIDTH, MENU_ROW = 200, 120, 300, 200, 24
 local MAX_FOUND, MAX_USES, ZONES_SHOWN = 30, 6, 4
-local NO_ICON = 134400
 local KINDS = { "Herbalism", "Mining" }
 
 local state = { mode = "keep", open = {}, search = "" }
@@ -241,10 +240,7 @@ local function GatherFoldOptions(data)
              open = data.open, line = not data.nested, width = last.listWidth }
 end
 
-local function ItemLabel(itemID, size, gap)
-    local icon = C_Item.GetItemIconByID and C_Item.GetItemIconByID(itemID) or NO_ICON
-    return ("|T%s:%d:%d|t%s%s"):format(icon, size or 16, size or 16, gap or "  ", ItemName(itemID))
-end
+local ItemLabel = UI.ItemIconLabel
 
 local function ItemNote(data) return Color(TEXT.light, data.note or "") end
 

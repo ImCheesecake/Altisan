@@ -23,9 +23,9 @@ local function BuildIndex()
     if db then
         local recipeItems = db:GetRecipeItems() or {}
         for _, prof in ipairs(db:GetProfessions()) do
-            for recipeID, recipe in pairs(db:GetRecipes(prof) or {}) do
+            for recipeID in pairs(db:GetRecipes(prof) or {}) do
                 if not db:IsHiddenRecipe(recipeID) then
-                    for itemID in pairs(recipe.reagents or {}) do Add(uses, itemID, recipeID, prof, seen) end
+                    for _, reagent in ipairs(ns.Reagents(recipeID, prof)) do Add(uses, reagent[1], recipeID, prof, seen) end
                     local item = recipeItems[recipeID]
                     if item then Add(teaches, item, recipeID, prof, seenTeach) end
                 end

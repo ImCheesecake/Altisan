@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.16.0 (2026-12-06)
+
+Shopping can show your materials as a chain: where each one comes from and who needs it.
+
+### New
+
+- **Shopping:** **Show as chain** in the Materials card shows each material between where it comes from and the characters who use it. Click a character for their to-do, in the order you'd do it. Materials you have enough of fold under one line.
+- **Character page:** click the name for the character's menu, with **Forget this character…**.
+
+### Changed
+
+- **Where to learn it:** more of the monsters that drop each recipe.
+
+### Fixed
+
+- **Recipes:** when Forever changes a recipe's materials, Altisan shows the new ones once you open that profession's window.
+
 ## 0.15.0 (2026-11-25)
 
 The plan to the next rank now uses what you already have.

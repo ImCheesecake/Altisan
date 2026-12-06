@@ -1,5 +1,5 @@
 -- Dropdown.lua: what the recipe list's dropdown filters (Show, Source, Slot, Stats) share: the menu
--- button, the popup that closes on a click outside, radio rows, removable chips.
+-- button, the popup that closes on a click outside, radio rows, removable chips, a page title that opens a menu.
 
 local _, ns = ...
 
@@ -11,9 +11,9 @@ local Hex, TEXT = ns.UI.Hex, ns.UI.TEXT
 local GOLD, BODY, SOFT, MUTED = Hex(TEXT.gold), Hex(TEXT.body), Hex(TEXT.soft), Hex(TEXT.muted)
 
 -- Two thin strokes (CreateLine) instead of an arrow texture, so it stays thin and takes the text's color.
-local function Chevron(f)
-    local lines = {}
-    for i, stroke in ipairs({ { -21, 2, -17, -2 }, { -17, -2, -13, 2 } }) do
+local function Chevron(f, inset)
+    local lines, x = {}, -(inset or 13)
+    for i, stroke in ipairs({ { x - 8, 2, x - 4, -2 }, { x - 4, -2, x, 2 } }) do
         local line = f:CreateLine(nil, "OVERLAY")
         line:SetThickness(1.5)
         line:SetStartPoint("RIGHT", f, stroke[1], stroke[2])
@@ -42,6 +42,23 @@ function Dropdown.Button(parent)
         for _, line in ipairs(self.chevron) do line:SetColorTexture(unpack(color)) end
         self.box:SetFill(active and C.active or C.clear)
         self.box:SetEdge((active or open) and C.border or C.edgeIdle)
+    end
+    return button
+end
+
+local TITLE_PAD, TITLE_CHEVRON = 6, 18
+function Dropdown.TitleButton(parent, onClick)
+    local UI = ns.UI
+    local button = CreateFrame("Button", nil, parent)
+    UI.RoundedHover(button, 6)
+    button.text = UI.PageTitle(button)
+    button.text:SetPoint("LEFT", TITLE_PAD, 0)
+    for _, line in ipairs(Chevron(button, TITLE_PAD)) do line:SetColorTexture(unpack(SOFT)) end
+    button:SetScript("OnClick", onClick)
+
+    function button:SetTitle(text)
+        self.text:SetText(text)
+        self:SetSize(self.text:GetStringWidth() + 2 * TITLE_PAD + TITLE_CHEVRON, self.text:GetStringHeight() + 6)
     end
     return button
 end

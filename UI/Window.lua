@@ -128,20 +128,19 @@ local function ConfirmForget(key)
         }
     end
     local fullName = char.fullName or char.name or key
-    local color = char.class and RAID_CLASS_COLORS[char.class]
+    local color = UI.ClassColor(char)
     local first = char.name or fullName
     local body = UI.ColorText(UI.TEXT.light, ("Altisan removes %s's professions, recipes, bags, bank and tracked crafts. "
         .. "Log in on %s again and Altisan reads them back."):format(first, first))
     StaticPopup_Show("ALTISAN_FORGET", color and color:WrapTextInColorCode(fullName) or fullName, body, key)
 end
 
-local function CharacterMenu(b)
+function UI.CharacterMenu(owner, key, onTheirPage)
     if not (MenuUtil and MenuUtil.CreateContextMenu) then return end
-    local key = b.key
     local char = ns.db.characters[key]
-    MenuUtil.CreateContextMenu(b, function(_, root)
+    MenuUtil.CreateContextMenu(owner, function(_, root)
         root:CreateTitle(char and char.fullName or char and char.name or key)
-        root:CreateButton("Show recipes", function() ns.ShowCharacter(key) end)
+        if not onTheirPage then root:CreateButton("Show recipes", function() ns.ShowCharacter(key) end) end
         root:CreateCheckbox("Not played any more", function() return not ns.IsPlayed(key) end, function()
             ns.db.notPlayed[key] = ns.IsPlayed(key) or nil
             ns.RefreshWindow()
@@ -178,7 +177,7 @@ local function InitCharacterEntry(b, data)
         b.sub:SetJustifyH("LEFT")
         b:SetScript("OnClick", function(self, button)
             if not self.key then return end
-            if button == "RightButton" then CharacterMenu(self) else ns.ShowCharacter(self.key) end
+            if button == "RightButton" then UI.CharacterMenu(self, self.key) else ns.ShowCharacter(self.key) end
         end)
     end
     local isHeading = data.heading and true or false

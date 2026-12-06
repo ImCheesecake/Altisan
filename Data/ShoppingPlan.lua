@@ -99,7 +99,7 @@ function ns.ShoppingPlan(list)
     local function Row(parent, itemID)
         local id = parent .. ":" .. itemID
         if not material[id] then
-            material[id] = { itemID = itemID, parent = parent, need = 0, mail = 0, buy = 0, create = 0 }
+            material[id] = { itemID = itemID, parent = parent, need = 0, mail = 0, buy = 0, create = 0, needBy = {}, mails = {} }
         end
         return material[id]
     end
@@ -152,19 +152,23 @@ function ns.ShoppingPlan(list)
         local id = best.entry.key .. ">" .. key .. ":" .. itemID
         local c = createdBy[id]
         if not c then
-            c = { makerKey = best.entry.key, maker = ShortName(best.entry.char, best.entry.key), itemID = itemID, count = 0 }
+            c = { makerKey = best.entry.key, maker = ShortName(best.entry.char, best.entry.key), itemID = itemID, count = 0,
+                  need = 0, crafts = 0, recipeID = best.recipeID, skillLine = best.skillLine, toKey = key }
             if best.entry.key ~= key then c.to = ShortName(byKey[key].char, key) end
             createdBy[id] = c
             table.insert(plan.creates, c)
         end
-        c.count = c.count + crafts * per
-        return math.min(rest, crafts * per)
+        local made = math.min(rest, crafts * per)
+        c.count, c.crafts, c.need = c.count + crafts * per, c.crafts + crafts, c.need + made
+        return made
     end
 
     local function Round(needs, depth)
         local left = {}
         for i, n in ipairs(needs) do
-            Row(n.parent, n.itemID).need = Row(n.parent, n.itemID).need + n.count
+            local m = Row(n.parent, n.itemID)
+            m.need = m.need + n.count
+            m.needBy[n.key] = (m.needBy[n.key] or 0) + n.count
             local rest = n.count - Take(stock[n.key].bags, n.itemID, n.count)
             rest = rest - Take(stock[n.key].bank, n.itemID, rest)
             local fromMail = Take(stock[n.key].mail, n.itemID, rest)
@@ -192,6 +196,7 @@ function ns.ShoppingPlan(list)
                     local got = Take(o.pool, itemID, rest)
                     rest = rest - got
                     m.mail = m.mail + got
+                    table.insert(m.mails, { from = o.entry.key, to = n.key, count = got })
                     Tally(n.key).mail = Tally(n.key).mail + 1
                     local pair = o.entry.key .. ">" .. n.key
                     if not mailByPair[pair] then

@@ -87,11 +87,15 @@ function UI.CharName(char, key)
     return name
 end
 
+function UI.ClassColor(char)
+    return char and char.class and RAID_CLASS_COLORS[char.class]
+end
+
 function UI.ShortName(entryOrChar, key)
     local char = entryOrChar and entryOrChar.char or entryOrChar
     key = entryOrChar and entryOrChar.key or key
     local name = UI.CharName(char, key)
-    local color = char and char.class and RAID_CLASS_COLORS[char.class]
+    local color = UI.ClassColor(char)
     return color and color:WrapTextInColorCode(name) or name
 end
 
@@ -177,6 +181,12 @@ end
 
 function UI.ItemLabel(itemID, redraw)
     return UI.ItemName(itemID, redraw or UI.RedrawWindow) or ("Item " .. itemID)
+end
+
+UI.NO_ICON = 134400
+function UI.ItemIconLabel(itemID, size, gap)
+    local icon = C_Item.GetItemIconByID and C_Item.GetItemIconByID(itemID) or UI.NO_ICON
+    return ("|T%s:%d:%d|t%s%s"):format(icon, size or 16, size or 16, gap or "  ", UI.ItemLabel(itemID))
 end
 
 function UI.ReagentLine(itemID, count, held, redraw)

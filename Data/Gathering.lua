@@ -47,8 +47,9 @@ end
 -- The library can't list its items, so its placeOf table is walked once. Only "g" tokens (items an
 -- object gives) can be gathered.
 local function BuildZoneIndex()
-    index = { kind = {}, zones = {}, inZone = {} }
+    index = { kind = {}, zones = {}, inZone = {}, skill = {} }
     local db = ItemDB()
+    local nodeSkill = ns.GatherLiteNodes and ns.GatherLiteNodes.skill or {}
     local spotsIn = {}
     for itemID, blob in pairs(db and db.placeOf or {}) do
         if type(blob) == "string" and blob:find("g", 1, true) and not IsQuestItem(itemID) then
@@ -56,6 +57,8 @@ local function BuildZoneIndex()
             for _, row in ipairs(db:GetItemPlaces(itemID) or {}) do
                 if row.kind == "object" and Gather.KINDS[row.profession] and (row.chance or 0) >= MIN_CHANCE then
                     kind = kind or row.profession
+                    local skill = nodeSkill[row.id]
+                    if skill and skill < (index.skill[itemID] or math.huge) then index.skill[itemID] = skill end
                     for _, place in ipairs(row.places) do
                         -- A place the library learned in game has no spawn count, only the points seen.
                         local n = place.count or #place.points
@@ -86,6 +89,10 @@ end
 
 function Gather.Kind(itemID)
     return Index().kind[itemID]
+end
+
+function Gather.NodeSkill(itemID)
+    return Index().kind[itemID] and Index().skill[itemID]
 end
 
 function Gather.Zones(itemID)

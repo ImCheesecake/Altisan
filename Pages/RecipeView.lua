@@ -42,7 +42,7 @@ local function NameText(data, withIcon)
     else
         color = (data.state == "canlearn" and CAN_LEARN or NEEDS_SKILL).text
     end
-    local icon = withIcon and ("|T%s:16:16|t "):format(recipe.icon or 134400) or ""
+    local icon = withIcon and ("|T%s:16:16|t "):format(recipe.icon or ns.UI.NO_ICON) or ""
     return icon .. ns.UI.ColorText(color, recipe.name or "?")
 end
 
@@ -314,7 +314,7 @@ local function InitRow(row, data)
     row:SetHeight(data.height or ROW_HEIGHT)
     row.icon:SetPoint("LEFT", 6 + indent, 0)
     local recipe = ns.db.recipes[data.recipeID] or {}
-    row.icon:SetTexture(recipe.icon or 134400)
+    row.icon:SetTexture(recipe.icon or ns.UI.NO_ICON)
     local look = data.state == "learned" and LEARNED or (data.state == "canlearn" and CAN_LEARN or NEEDS_SKILL)
     row.icon:SetDesaturated(data.state ~= "learned")
     row.icon:SetAlpha(look.icon)
@@ -344,7 +344,7 @@ local function RecipeBlocks(data, prof)
     local recipe = ns.db.recipes[recipeID] or {}
     local blocks = ns.UI.Blocks()
     blocks:Buttons({ { label = "Back to " .. prof.name, onClick = function() View.Pick(nil) end } })
-    blocks:Text(("|T%s:20:20|t %s"):format(recipe.icon or 134400, recipe.name or "?"), 12, "GameFontHighlightLarge")
+    blocks:Text(("|T%s:20:20|t %s"):format(recipe.icon or ns.UI.NO_ICON, recipe.name or "?"), 12, "GameFontHighlightLarge")
     if recipe.category then blocks:Text(Soft(recipe.category), 2) end
 
     if data.state == "learned" then
@@ -595,10 +595,10 @@ function View.Build(parent)
     panel.portrait = UI.Portrait(panel, PORTRAIT_SIZE)
     panel.portrait:SetPoint("TOPLEFT", 0, PAGE.top)
 
-    panel.name = UI.PageTitle(panel)
-    panel.name:SetPoint("TOPLEFT", PORTRAIT_SIZE + 12, PAGE.top)
+    panel.nameButton = ns.Dropdown.TitleButton(panel, function(self) UI.CharacterMenu(self, currentKey, true) end)
+    panel.nameButton:SetPoint("TOPLEFT", PORTRAIT_SIZE + 6, PAGE.top + 3)
     panel.info = panel:CreateFontString(nil, "OVERLAY", "GameFontDisable")
-    panel.info:SetPoint("TOPLEFT", panel.name, "BOTTOMLEFT", 1, -4)
+    panel.info:SetPoint("TOPLEFT", panel.nameButton.text, "BOTTOMLEFT", 1, -4)
 
     panel.search = UI.SearchBox(panel, function(text)
         ns.view.search = text
@@ -1042,7 +1042,7 @@ function View.Refresh(key, char, width)
     end
 
     local name = ns.UI.CharacterName(key, char)
-    panel.name:SetText(name)
+    panel.nameButton:SetTitle(name)
     local faction = char.faction and (", " .. ns.UI.FactionText(char.faction)) or ""
     panel.info:SetText(("Level %d %s"):format(char.level or 0, char.className or "") .. faction)
 

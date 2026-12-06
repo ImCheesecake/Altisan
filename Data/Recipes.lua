@@ -19,6 +19,27 @@ local function CategoryOf(categoryID, cache)
     return cache[categoryID] or nil
 end
 
+local readThisSession = {}
+
+local function ReadSchematic(recipeID, entry)
+    local schematic = C_TradeSkillUI.GetRecipeSchematic(recipeID, false)
+    if not schematic then return end
+    local reagents = {}
+    for _, slot in ipairs(schematic.reagentSlotSchematics or {}) do
+        local reagent = slot.reagents and slot.reagents[1]
+        if reagent and reagent.itemID and (slot.quantityRequired or 0) > 0 then
+            table.insert(reagents, { reagent.itemID, slot.quantityRequired })
+        end
+    end
+    -- No materials where there were some: the schematic hasn't loaded yet.
+    if #reagents == 0 and entry.reagents and #entry.reagents > 0 then return end
+    readThisSession[recipeID] = true
+    entry.fromLibrary = nil
+    entry.item = schematic.outputItemID
+    entry.made = schematic.quantityMin or 1
+    entry.reagents = reagents
+end
+
 local function RememberRecipe(recipeID, info, category, skillLine)
     local entry = ns.db.recipes[recipeID]
     if not entry then
@@ -40,19 +61,8 @@ local function RememberRecipe(recipeID, info, category, skillLine)
         entry.source = text ~= "" and text or false
     end
 
-    if entry.reagents == nil or entry.fromLibrary or entry.made == nil then
-        entry.fromLibrary = nil
-        local schematic = C_TradeSkillUI.GetRecipeSchematic(recipeID, false)
-        entry.item = schematic and schematic.outputItemID or nil
-        entry.made = schematic and schematic.quantityMin or 1
-        entry.reagents = {}
-        for _, slot in ipairs(schematic and schematic.reagentSlotSchematics or {}) do
-            local reagent = slot.reagents and slot.reagents[1]
-            if reagent and reagent.itemID and (slot.quantityRequired or 0) > 0 then
-                table.insert(entry.reagents, { reagent.itemID, slot.quantityRequired })
-            end
-        end
-    end
+    -- Hotfixes change reagents on the server.
+    if not readThisSession[recipeID] then ReadSchematic(recipeID, entry) end
 end
 
 local function ShownProfession()

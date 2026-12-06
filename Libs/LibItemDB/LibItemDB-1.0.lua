@@ -36,7 +36,7 @@
 --       local copper, why = DB:GetPrice(13468, "minBuyout")  -- Price/Sources.lua: value + provenance
 --   end
 
-local MAJOR, MINOR = "LibItemDB-1.0", 49
+local MAJOR, MINOR = "LibItemDB-1.0", 52
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end   -- a same-or-newer version is already loaded
 
@@ -1375,6 +1375,22 @@ local PLACE_CONDITION = { A = "Alliance", H = "Horde", e = "event", qd = "questD
 -- A place's points are 0-100 map coordinates on that uiMapID, at most three per zone, standing
 -- for `count` spawns; C_Map.GetWorldPosFromMapPos turns one into world yards. Every call builds
 -- fresh tables, so a caller may keep or change them. MINOR 36.
+-- One packed placeEntity row ("c92" / "o1731") decoded: the client's own language where a
+-- PlaceNames file named it, else the English name; englishName is always the English one, for
+-- matching against other English data. nil when the version ships no such entity.
+local function placeEntityRow(self, key, kind, id)
+    local packed = self.placeEntity[key]
+    if not packed then return nil end
+    local f = { strsplit(SEP, packed) }
+    local row = { kind = kind, id = id, name = self.placeName[key] or f[1], englishName = f[1], places = {} }
+    if kind == "object" then row.profession = f[2] or "" else row.side = f[2] or "" end
+    for i = 3, #f do
+        local place = unpackPlace(f[i])
+        if place then row.places[#row.places + 1] = place end
+    end
+    return row
+end
+
 function lib:GetItemPlaces(itemID)
     local blob = self.placeOf[tonumber(itemID) or itemID]
     if not blob then return nil end
@@ -1383,14 +1399,8 @@ function lib:GetItemPlaces(itemID)
         local k, eid, chance, cond = tok:match("^(%a)(%d+):?(%-?[%d%.]*):?(%w*)$")
         local kind = k and PLACE_KIND[k]
         local key = kind and ((k == "g" and "o" or "c") .. eid)
-        local packed = key and self.placeEntity[key]
-        if packed then
-            local f = { strsplit(SEP, packed) }
-            -- The client's own language where a PlaceNames file named it, else the English name;
-            -- englishName is always the English one, for matching against other English data.
-            local row = { kind = kind, id = tonumber(eid), name = self.placeName[key] or f[1],
-                          englishName = f[1], places = {} }
-            if kind == "object" then row.profession = f[2] or "" else row.side = f[2] or "" end
+        local row = key and placeEntityRow(self, key, kind, tonumber(eid))
+        if row then
             local pct = tonumber(chance)
             if k == "q" then
                 row.questID, pct = pct, nil
@@ -1404,15 +1414,21 @@ function lib:GetItemPlaces(itemID)
                 row.condition = skill and "skill" or PLACE_CONDITION[cond] or "other"
                 row.conditionSkill = skill
             end
-            for i = 3, #f do
-                local place = unpackPlace(f[i])
-                if place then row.places[#row.places + 1] = place end
-            end
             out[#out + 1] = row
         end
     end
     if #out == 0 then return nil end
     return out
+end
+
+-- Where a creature stands, by its npc id: { kind = "npc", id, name, englishName, side, places } in
+-- GetItemPlaces' row shape, or nil when this version ships no place for it. Every creature an item's
+-- places name is here, and so is every TRAINER (class, profession, riding) the world DB spawns,
+-- whether or not any item names it -- that is what places a trainer-taught recipe. Fresh tables per
+-- call. MINOR 51.
+function lib:GetNpcPlaces(npcID)
+    local id = tonumber(npcID)
+    return id and placeEntityRow(self, "c" .. id, "npc", id) or nil
 end
 
 -- Whether any profession uses this item as a crafting material. The cheap gate for a tooltip
@@ -1504,7 +1520,8 @@ function lib:GetBuffsInCategory(cat)
 end
 
 -- A class's full talent tree structure: { [tab] = { id, name, talents = { [index] =
--- {tier,column,maxRank,name,spellID,prereq} } } }, or nil if talent data isn't loaded for it. A
+-- {tier,column,maxRank,name,spellID,prereq} } } }, or nil if talent data isn't loaded for it. On WoW
+-- Forever (MINOR 52) the tree is the trait tree the game draws and each talent adds nodeID / choice. A
 -- consumer renders a planner from this for ANY class — not just the logged-in one the live API knows.
 function lib:GetTalentTree(classID)
     return self.talents[tonumber(classID) or classID]
@@ -1929,6 +1946,23 @@ function lib:GetTokenRewards(itemID)
     return out
 end
 
+-- The places a GetSources list already shows, for its collapse: each row's instance, plus a
+-- wing's parent dungeon ("Dire Maul - East" -> "Dire Maul", "Lower Blackrock Spire" ->
+-- "Blackrock Spire"), because the location and reputation data name the dungeon while the boss
+-- graph names its wing (self-audit b81aa0aa F2).
+local function shownPlaces(out)
+    local seen = {}
+    for _, s in ipairs(out) do
+        local inst = s.instance
+        if inst then
+            seen[inst] = true
+            local base = inst:match("^(.-) %- ") or inst:match("^Lower (.+)$") or inst:match("^Upper (.+)$")
+            if base then seen[base] = true end
+        end
+    end
+    return seen
+end
+
 function lib:GetSources(itemID)
     local out, seen = {}, {}
     local packed = self.srcItems[itemID]
@@ -1955,9 +1989,11 @@ function lib:GetSources(itemID)
         -- Show each place once. The boss graph may list an instance several times (one
         -- row per boss) and those stand; but a CMaNGOS location whose place is already
         -- shown — by the boss graph, or by an earlier location (drop + reputation in the
-        -- same instance) — is redundant for a location badge, so collapse it.
-        local seenInst = {}
-        for _, s in ipairs(out) do if s.instance then seenInst[s.instance] = true end end
+        -- same instance) — is redundant for a location badge, so collapse it. A WING's
+        -- boss row shows its whole dungeon too: the location data names the dungeon
+        -- ("Dire Maul"), the boss graph its wing ("Dire Maul - East", "Lower Blackrock
+        -- Spire"), so without this both rows showed (self-audit b81aa0aa F2).
+        local seenInst = shownPlaces(out)
         for _, e in ipairs(locs) do
             local loc, kind = e[1], e[2]
             if not seenInst[loc] then
@@ -1969,8 +2005,7 @@ function lib:GetSources(itemID)
     -- battleground / reputation rewards (AtlasLoot) CMaNGOS's vendor data can't see
     local rep = repLootSrc(self)[itemID]
     if rep then
-        local seenInst = {}
-        for _, s in ipairs(out) do if s.instance then seenInst[s.instance] = true end end
+        local seenInst = shownPlaces(out)
         for _, r in ipairs(rep) do
             if not seenInst[r.place] then
                 seenInst[r.place] = true

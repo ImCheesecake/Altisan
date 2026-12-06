@@ -134,12 +134,16 @@ local PANE_BAR = 10
 
 function UI.ScrollPaneWidth(contentWidth) return contentWidth + 2 * PANE_PAD + PANE_BAR end
 
-function UI.ScrollPane(parent, width, solid)
+function UI.ScrollPane(parent, width, solid, bare)
     local pane = UI.Card(parent, 8, solid)
-    pane:SetWidth(width)
-    pane.width = width - UI.ScrollPaneWidth(0)
+    pane.box:SetShown(not bare)
     pane.content = CreateFrame("Frame", nil, pane)
-    pane.content:SetWidth(pane.width)
+    function pane:SetPaneWidth(paneWidth)
+        self:SetWidth(paneWidth)
+        self.width = paneWidth - UI.ScrollPaneWidth(0)
+        self.content:SetWidth(self.width)
+    end
+    pane:SetPaneWidth(width)
     pane.list = UI.ScrollList(pane, function(data) return data.height end, function(row)
         pane.content:SetParent(row)
         pane.content:ClearAllPoints()
@@ -161,10 +165,13 @@ function UI.Blocks()
     local blocks = {}
     function blocks:Text(text, gap, font) self[#self + 1] = { text = text, gap = gap, font = font } end
     function blocks:Heading(text, right)
-        self[#self + 1] = { text = UI.ColorText(UI.TEXT.gold, text), gap = 14, right = right and UI.Soft(right) }
+        self[#self + 1] = { text = UI.ColorText(UI.TEXT.gold, text), font = "GameFontNormal", gap = 14, right = right and UI.Soft(right) }
     end
     function blocks:Pair(left, right, gap, itemID)
         self[#self + 1] = { pair = left, right = right, gap = gap or 2, itemID = itemID }
+    end
+    function blocks:Fact(label, text, gap)
+        self[#self + 1] = { fact = UI.ColorText(UI.TEXT.muted, label), right = text, gap = gap or 8 }
     end
     function blocks:Row(count, name, range, onClick, tint, tip)
         self[#self + 1] = { row = name, count = count, range = range, onClick = onClick, tint = tint, tip = tip, gap = 2 }
@@ -237,6 +244,16 @@ function UI.BlockPane(parent, width, onMorePlaces, solid)
         p.stepNote:Hide()
         local y, texts, pairCount, lines, buttons = 0, 0, 0, 0, 0
         local used = { rows = 0, bars = 0, folds = 0 }
+        local factWidth = 0
+        for _, b in ipairs(blocks) do
+            if b.fact then factWidth = math.max(factWidth, UI.TextWidth(b.fact, "GameFontHighlightSmall")) end
+        end
+        local function PairRegions()
+            pairCount = pairCount + 1
+            local left, right = p.pairs[2 * pairCount - 1] or UI.Text(c), p.pairs[2 * pairCount] or UI.Text(c)
+            p.pairs[2 * pairCount - 1], p.pairs[2 * pairCount] = left, right
+            return left, right
+        end
         local function Region(list, make)
             used[list] = used[list] + 1
             local r = p[list][used[list]] or make(c)
@@ -267,10 +284,18 @@ function UI.BlockPane(parent, width, onMorePlaces, solid)
                 t:SetWidth(room)
                 PutAt(t, 0, y)
                 y = y - t:GetStringHeight()
+            elseif b.fact then
+                local left, right = PairRegions()
+                left:SetText(b.fact)
+                left:SetWidth(factWidth)
+                right:SetText(b.right)
+                right:SetJustifyH("LEFT")
+                right:SetWidth(w - factWidth - UI.PAIR_GAP)
+                PutAt(left, 0, y)
+                PutAt(right, factWidth + UI.PAIR_GAP, y)
+                y = y - math.max(left:GetStringHeight(), right:GetStringHeight())
             elseif b.pair then
-                pairCount = pairCount + 1
-                local left, right = p.pairs[2 * pairCount - 1] or UI.Text(c), p.pairs[2 * pairCount] or UI.Text(c)
-                p.pairs[2 * pairCount - 1], p.pairs[2 * pairCount] = left, right
+                local left, right = PairRegions()
                 left:SetText(b.pair)
                 right:SetText(b.right or "")
                 left:SetWidth(0)

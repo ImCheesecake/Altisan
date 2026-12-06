@@ -6,7 +6,7 @@ local UI = ns.UI
 
 UI.STEP_PAD = 3
 local PAD = UI.STEP_PAD
-local COUNT_WIDTH = 30
+local COUNT_WIDTH, COUNT_GAP = 30, 8
 
 local function SideBySide(left, right, x, y, width)
     left:SetWidth(0)
@@ -50,21 +50,24 @@ function UI.StepRow(parent)
         self.tracked:SetShown(spec.tint == "tracked")
         self:SetWidth(width + 2 * PAD)
         self.count:SetWidth(0)
-        self.count:SetText(spec.count)
-        local countWidth = math.max(COUNT_WIDTH, math.ceil(self.count:GetStringWidth()))
-        self.count:SetWidth(countWidth)
-        self.range:SetWidth(0)
+        self.count:SetText(spec.count or "")
+        local countWidth = spec.count and math.max(COUNT_WIDTH, math.ceil(self.count:GetStringWidth())) + COUNT_GAP or 0
+        self.count:SetWidth(math.max(countWidth - COUNT_GAP, 1))
         self.range:SetText(UI.Soft(spec.range))
-        local nameWidth = width - countWidth - 8 - self.range:GetStringWidth() - 8
-        self.text:SetWidth(nameWidth)
         self.text:SetText(spec.row)
+        local under = UI.FitPair(self.text, self.range, width - countWidth)
         self.count:ClearAllPoints()
         self.count:SetPoint("TOPLEFT", PAD, -2)
         self.text:ClearAllPoints()
-        self.text:SetPoint("TOPLEFT", PAD + countWidth + 8, -2)
+        self.text:SetPoint("TOPLEFT", PAD + countWidth, -2)
         self.range:ClearAllPoints()
-        self.range:SetPoint("TOPRIGHT", -PAD, -2)
         local height = self.text:GetStringHeight() + 4
+        if under then
+            self.range:SetPoint("TOPLEFT", self.text, "BOTTOMLEFT", 0, -2)
+            height = height + 2 + self.range:GetStringHeight()
+        else
+            self.range:SetPoint("TOPRIGHT", -PAD, -2)
+        end
         self:SetHeight(height)
         return height
     end
@@ -282,7 +285,7 @@ function UI.StepViewBlocks(blocks, plan, i, opts)
     local SP, step = ns.SkillPlan, plan.steps[i]
     local recipe = ns.db.recipes[step.recipeID] or {}
     blocks:Buttons({ { label = "Back to the plan", onClick = opts.onBack } })
-    blocks:Text(("|T%s:20:20|t %s"):format(recipe.icon or 134400, ns.RecipeName(step.recipeID, plan.skillLine) or "?"), 12,
+    blocks:Text(("|T%s:20:20|t %s"):format(recipe.icon or UI.NO_ICON, ns.RecipeName(step.recipeID, plan.skillLine) or "?"), 12,
                 "GameFontHighlightLarge")
     blocks:Text(SP.StepLine(plan, step, "it") .. " " .. SP.StepWhen(plan, i), 4)
     blocks:Bar(plan.skill, plan.target, step.to, ("%s %d / %d"):format(plan.name, plan.skill, plan.target),

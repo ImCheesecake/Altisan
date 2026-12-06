@@ -10,9 +10,10 @@ Altisan embeds these libraries unchanged. Each belongs to its authors.
 | LibDBIcon-1.0 | minor 57 | Ace3 BSD-style | https://www.curseforge.com/wow/addons/libdbicon-1-0 |
 | LibProfessionDB | 1.10.1 (minor 14) | MIT | https://www.curseforge.com/wow/addons/libprofessiondb |
 | LibQuestDB | 0.2.0 (minor 26), NPCs and quest givers | MIT | https://www.curseforge.com/wow/addons/questdb (project 1700352, file 9768606) |
-| LibItemDB | 1.12.0 (minor 49), where items are sold and their price, Forever's data | MIT | https://www.curseforge.com/wow/addons/libitemdb (project 1558208, file 9780481) |
+| LibItemDB | 1.15.0 (minor 52), where items are sold and their price, Forever's data | MIT | https://www.curseforge.com/wow/addons/libitemdb (project 1558208, file 10028355) |
 | ForeverTracker | shortest-path-forever commit 7231cca (2026-11-09), `UI/TrackerQuestie.lua`, `TrackerEqot.lua`, `TrackerLock.lua`, `TrackerOrder.lua`, `TrackerHost.lua` | GPL-3.0-or-later (`LICENSE`) | https://github.com/cjber/shortest-path-forever |
-| QuestieDBForever | QuestieDB commit 4377c98 (1.1.6, 2026-11-25), Forever recipe sources, item vendors and their NPCs | GPLv3 (`LICENSE.md`) | https://github.com/Questie/QuestieDB |
+| GatherLiteNodes | GatherLite commit b8d87b5 (`scripts/nodes.lua`, 2026-11-11), the skill each herb and ore node needs | MIT (`LICENSE`) | https://github.com/Wuild/GatherLite |
+| QuestieDBForever | QuestieDB commit 3544060 (1.1.11, 2026-12-06), Forever recipe sources, item vendors and their NPCs | GPLv3 (`LICENSE.md`) | https://github.com/Questie/QuestieDB |
 
 All three Lib*DB are by Pimptasty (the name in their licences), https://www.curseforge.com/members/pmptasty on CurseForge.
 
@@ -71,3 +72,10 @@ item it has them for (Forever's own items, which LibItemDB's lists lack), and th
 those name that LibQuestDB lacks. QuestieDB's rows come from Wowhead's Forever data. To update:
 `git clone https://github.com/Questie/QuestieDB`, then `cd dev && node questiedb.js <that folder>`
 (it writes the file and copies the licence), and change the commit above.
+
+GatherLiteNodes isn't a library but data, written by Altisan's `dev/gatherlite.js` from GatherLite's
+`scripts/nodes.lua` (MIT, by Wuild): for each herb and ore node, by object ID, the first skill
+step of its row, the skill a node needs. Only the herb and ore rows, not its chests or fishing
+pools. Altisan takes, for each herb and ore, its easiest node that LibItemDB says gives it. To
+update: `git clone https://github.com/Wuild/GatherLite`, then `cd dev && node gatherlite.js <that
+folder>` (it writes the file and copies the licence), and change the commit above.

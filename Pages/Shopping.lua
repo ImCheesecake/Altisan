@@ -11,8 +11,8 @@ local Color = ns.UI.ColorText
 local ShortName = ns.UI.ShortName
 
 local PAGE = ns.UI.PAGE
-local RIGHT_WIDTH = 250
-local GAP = 14
+local RIGHT_WIDTH = 280
+local GAP = PAGE.paneGap
 local CRAFT_ROW = 24
 local MAX_CRAFTS = 6
 local MATERIAL_ROW = 24
@@ -205,12 +205,21 @@ local function SendToBuyList()
     C_Timer.After(3, Done)
 end
 
+local LIST_PARTS = { "create", "mail", "buy" }
+
 function Shop.Refresh(list, width, height, layoutOnly)
     local reuse = layoutOnly and current.plan
     local plan = ns.UI.Data("shopping", layoutOnly, function() return ns.ShoppingPlan(list) end)
     current.plan = plan
     current.buy = plan.buy
     local leftWidth = width - RIGHT_WIDTH - GAP
+    local chainable = ns.SupplyChain.Any(plan) and ns.ShoppingChain.Fits(leftWidth)
+    local asChain = chainable and ns.db.window.shoppingChain
+    for _, part in ipairs(LIST_PARTS) do panel[part]:SetShown(not asChain) end
+    for _, part in ipairs(panel.materials.listParts) do part:SetShown(not asChain) end
+    ns.ShoppingChain.SetShown(asChain)
+    panel.materials.chainButton:SetShown(chainable)
+    panel.materials.chainButton:SetKind("quiet", asChain and "Show as list" or "Show as chain")
 
     local crafts = panel.crafts
     crafts:SetWidth(leftWidth)
@@ -222,7 +231,7 @@ function Shop.Refresh(list, width, height, layoutOnly)
         row.index, row.planIndex, row.name, row.recipe = c.index, c.planIndex, c.name, c.track and c.track.recipe
         row.stepper:SetShown(c.track ~= nil)
         if c.track then row.stepper:SetValue(c.track.count) end
-        row.icon:SetTexture(c.icon or 134400)
+        row.icon:SetTexture(c.icon or ns.UI.NO_ICON)
         row.text:SetText(c.name)
         row.crafter:SetText(c.crafter)
         row.status:SetText(Color(c.statusColor, c.status))
@@ -253,6 +262,11 @@ function Shop.Refresh(list, width, height, layoutOnly)
     materials:SetPoint("TOPLEFT", 0, materialsY)
     materials:SetPoint("BOTTOMLEFT", 0, 0)
     materials:SetWidth(leftWidth)
+    if asChain then
+        materials.empty:Hide()
+        ns.ShoppingChain.Refresh(list, plan, leftWidth, layoutOnly)
+        return
+    end
     local inner = leftWidth - 32
     local cols = { name = 0 }
     cols.showWhere = inner >= WHERE_ROOM
@@ -461,6 +475,13 @@ function Shop.Build(parent)
         materials[key] = materials:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
         materials[key]:SetText(text)
     end
+    local function ShowAs(chain)
+        ns.db.window.shoppingChain = chain
+        ns.RefreshWindow()
+    end
+    materials.chainButton = UI.Button(materials, "Show as chain", "quiet", true)
+    materials.chainButton:SetPoint("TOPRIGHT", -12, -8)
+    materials.chainButton:SetScript("OnClick", function() ShowAs(not ns.db.window.shoppingChain) end)
     local line = UI.Divider(materials)
     line:SetPoint("TOPLEFT", 16, -52)
     line:SetPoint("TOPRIGHT", -16, -52)
@@ -472,6 +493,9 @@ function Shop.Build(parent)
     listFrame:SetPoint("BOTTOMRIGHT", -10, 28)
     materials.list = UI.ScrollList(listFrame, MaterialHeight, InitMaterialRow)
     UI.PlaceList(materials.list, 0)
+    materials.listParts = { materials.nameLabel, materials.needLabel, materials.whereLabel, materials.missingLabel,
+        line, materials.footer, listFrame }
+    ns.ShoppingChain.Build(panel, materials, RIGHT_WIDTH)
     materials.empty = materials:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     materials.empty:SetPoint("TOPLEFT", 16, -62)
     materials.empty:SetText("The materials of what you track show up here.")

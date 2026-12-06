@@ -8,7 +8,7 @@
 -- (maxcount == 0 AND ExtendedCost == 0). BuyPrice alone is ~sellPrice*4
 -- on nearly every item and would price farmed mats no vendor sells.
 -- The dumps are Wrath/Cata-era; see the builder on the era mismatch.
--- client build 1.60.1.71037 - 849 of 24741 shipped items
+-- client build 1.60.1.71037 - 849 of 24742 shipped items
 -- source azerothcore_wrath_npc_vendor.sql sha256:5320038ec8b0
 -- source trinity_cata_npc_vendor.sql sha256:2daeb515d004
 

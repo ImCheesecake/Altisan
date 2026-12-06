@@ -23,6 +23,7 @@ local DEFAULTS = {
         slotNotes = true,
         plan = true,
         planFolded = {},
+        shoppingChain = false,
     },
     list = {
         otherRealms = false,   -- Forever reports rulesets as realms.

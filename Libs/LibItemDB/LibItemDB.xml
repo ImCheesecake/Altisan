@@ -1,5 +1,5 @@
 <Ui xmlns="http://www.blizzard.com/wow/ui/">
-<!-- LibItemDB v1.12.0 (MIT, by Pimptasty), cut down to where an item is sold and for how much, with
+<!-- LibItemDB v1.15.0 (MIT, by Pimptasty), cut down to where an item is sold and for how much, with
      Forever's own data: ItemPlaces is Vanilla's filtered to Forever's items plus the vendors Forever's
      client lists, VendorPrices Forever's. ItemPlacesLearned (places its author's players saw in game)
      must load after ItemPlaces: it reuses that file's creatures. PlaceNames (vendor names per

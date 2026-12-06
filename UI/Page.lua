@@ -436,8 +436,12 @@ function UI.FoldHeader(row)
     return h
 end
 
+function UI.FoldHeadWidth(x, title)
+    return (x or 4) + FOLD_SIGN + FOLD_GAP + math.ceil(UI.TextWidth(title, "GameFontNormal")) + FOLD_GAP
+end
+
 function UI.FoldNoteWidth(rowWidth, x, title)
-    return rowWidth - (x or 4) - FOLD_SIGN - FOLD_GAP - math.ceil(UI.TextWidth(title, "GameFontNormal")) - FOLD_GAP
+    return rowWidth - UI.FoldHeadWidth(x, title)
 end
 
 function UI.FoldNoteRoom(o, rowWidth)

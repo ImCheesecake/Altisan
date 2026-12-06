@@ -128,7 +128,7 @@ end
 
 function UI.CharacterName(key, char)
     local name = char.fullName or char.name or key
-    local color = char.class and RAID_CLASS_COLORS[char.class]
+    local color = UI.ClassColor(char)
     return color and color:WrapTextInColorCode(name) or name, color
 end
 
