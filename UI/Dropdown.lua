@@ -65,8 +65,8 @@ end
 
 -- Fixed DIALOG strata: above the window and the game's own windows, and a window raising its strata
 -- can't pull it down.
-function Dropdown.Popup(parent, button, width, onHide)
-    local popup = CreateFrame("Frame", nil, parent)
+function Dropdown.Popup(parent, button, width, onHide, name)
+    local popup = CreateFrame("Frame", name, parent)
     popup:SetFrameStrata("DIALOG")
     if popup.SetFixedFrameStrata then popup:SetFixedFrameStrata(true) end
     popup:SetWidth(width)
@@ -106,6 +106,7 @@ end
 
 ---@class AltisanMenuRow: Button
 ---@field Set fun(self: AltisanMenuRow, name: string, count: string|number|nil, picked: boolean)
+---@field mark Frame
 ---@field key string? the Stats filter's stat
 ---@field field string? the Slot filter's "slot" or "armor"
 ---@field value any the Slot filter's pick

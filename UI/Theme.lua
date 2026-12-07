@@ -27,6 +27,7 @@ UI.GAME = {
     effect = "1fff00",
     tooltipGreen = "40ff40",
     stat = "9ec7ff",
+    battleNet = "82c5ff",
 }
 
 local P = UI.PALETTE

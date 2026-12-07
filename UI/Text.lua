@@ -33,6 +33,7 @@ UI.TEXT = {
     white = GAME.white,
     effect = GAME.effect,
     stat = GAME.stat,
+    battleNet = GAME.battleNet,
     chatName = P.brass,
     place = P.brass,
     bullet = P.bronze,
@@ -184,9 +185,12 @@ function UI.ItemLabel(itemID, redraw)
 end
 
 UI.NO_ICON = 134400
-function UI.ItemIconLabel(itemID, size, gap)
-    local icon = C_Item.GetItemIconByID and C_Item.GetItemIconByID(itemID) or UI.NO_ICON
-    return ("|T%s:%d:%d|t%s%s"):format(icon, size or 16, size or 16, gap or "  ", UI.ItemLabel(itemID))
+function UI.ItemIcon(itemID)
+    return C_Item.GetItemIconByID and C_Item.GetItemIconByID(itemID) or UI.NO_ICON
+end
+
+function UI.ItemIconLabel(itemID, size, gap, redraw)
+    return ("|T%s:%d:%d|t%s%s"):format(UI.ItemIcon(itemID), size or 16, size or 16, gap or "  ", UI.ItemLabel(itemID, redraw))
 end
 
 function UI.ReagentLine(itemID, count, held, redraw)

@@ -282,7 +282,7 @@ function Shop.Refresh(list, width, height, layoutOnly)
         materials[key]:SetPoint("TOPLEFT", 16 + x, -36)
     end
     if not (reuse and ns.UI.RedrawRows(materials.list)) then
-        materials.list.box:SetDataProvider(CreateDataProvider(plan.materials), ScrollBoxConstants.RetainScrollPosition)
+        ns.UI.SetRows(materials.list, plan.materials)
     end
     materials.empty:SetShown(#plan.materials == 0)
 

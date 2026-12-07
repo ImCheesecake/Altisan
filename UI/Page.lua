@@ -233,7 +233,7 @@ function UI.Data(key, layoutOnly, compute)
     return unpack(k, 1, k.n)
 end
 
-function UI.ItemHover(f, itemOf, clickScript, title)
+function UI.ItemHover(f, itemOf, clickScript, title, addLines)
     f:SetScript("OnEnter", function(self)
         local itemID = itemOf(self)
         if not itemID and not title then return end
@@ -243,6 +243,7 @@ function UI.ItemHover(f, itemOf, clickScript, title)
         else
             GameTooltip:SetText(title(self) or "", unpack(UI.Hex(UI.TEXT.white)))
         end
+        if addLines then addLines(self, GameTooltip) end
         GameTooltip:Show()
     end)
     f:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -466,6 +467,53 @@ end
 
 UI.STEPPER_WIDTH = 100
 
+local function Shown(n) return n and tostring(n) or "" end
+
+function UI.NumberBox(parent, onCommit, min, blank, hint)
+    local field = UI.InputFrame(parent)
+    field.min = min or 1
+    local count = CreateFrame("EditBox", nil, field)
+    field.count = count
+    count:SetAllPoints()
+    count:SetFontObject("GameFontHighlight")
+    count:SetJustifyH("CENTER")
+    count:SetNumeric(true)
+    count:SetMaxLetters(4)
+    count:SetAutoFocus(false)
+    count:SetScript("OnEnterPressed", function(box) box:ClearFocus() end)
+    count:SetScript("OnEscapePressed", function(box)
+        box:SetText(Shown(field.value))
+        box:ClearFocus()
+    end)
+    count:SetScript("OnEditFocusLost", function(box)
+        local n = tonumber(box:GetText())
+        if not field.discard and n ~= field.value and ((n and n >= field.min) or (blank and not n)) then onCommit(n) end
+        box:SetText(Shown(field.value))
+    end)
+    if hint then
+        local text = field:CreateFontString(nil, "OVERLAY", "GameFontDisable")
+        text:SetPoint("CENTER")
+        text:SetText(hint)
+        local function ShowHint() text:SetShown(not count:HasFocus() and count:GetText() == "") end
+        count:SetScript("OnTextChanged", ShowHint)
+        count:SetScript("OnEditFocusGained", ShowHint)
+        count:HookScript("OnEditFocusLost", ShowHint)
+        ShowHint()
+    end
+    -- A reused row can be redrawn mid-typing: discard it, or focus-lost applies it to the new
+    -- material.
+    function field:SetValue(n)
+        if count:HasFocus() and n ~= self.value then
+            self.discard = true
+            count:ClearFocus()
+            self.discard = nil
+        end
+        self.value = n
+        if not count:HasFocus() then count:SetText(Shown(n)) end
+    end
+    return field
+end
+
 function UI.Stepper(parent, onChange, min)
     local s = CreateFrame("Frame", nil, parent)
     s:SetSize(UI.STEPPER_WIDTH, 24)
@@ -474,39 +522,16 @@ function UI.Stepper(parent, onChange, min)
     s.minus:SetPoint("LEFT")
     s.plus = UI.SquareButton(s, "+", "One more")
     s.plus:SetPoint("RIGHT")
-    s.field = UI.InputFrame(s)
+    s.field = UI.NumberBox(s, function(n) onChange(s, n - s.value) end, s.min)
     s.field:SetPoint("TOPLEFT", s.minus, "TOPRIGHT", 4, 0)
     s.field:SetPoint("BOTTOMRIGHT", s.plus, "BOTTOMLEFT", -4, 0)
-    s.count = CreateFrame("EditBox", nil, s.field)
-    s.count:SetAllPoints()
-    s.count:SetFontObject("GameFontHighlight")
-    s.count:SetJustifyH("CENTER")
-    s.count:SetNumeric(true)
-    s.count:SetMaxLetters(4)
-    s.count:SetAutoFocus(false)
-    s.count:SetScript("OnEnterPressed", function(box) box:ClearFocus() end)
-    s.count:SetScript("OnEscapePressed", function(box)
-        box:SetText(tostring(s.value))
-        box:ClearFocus()
-    end)
-    s.count:SetScript("OnEditFocusLost", function(box)
-        local n = tonumber(box:GetText())
-        if not s.discard and n and n >= s.min and n ~= s.value then onChange(s, n - s.value) end
-        box:SetText(tostring(s.value))
-    end)
+    s.count = s.field.count
     -- ClearFocus first: it commits a typed number before the click adds or takes one.
     s.minus:SetScript("OnClick", function() s.count:ClearFocus() onChange(s, -1) end)
     s.plus:SetScript("OnClick", function() s.count:ClearFocus() onChange(s, 1) end)
-    -- A reused row can be redrawn mid-typing: discard it, or focus-lost applies it to the new
-    -- material.
     function s:SetValue(n)
-        if self.count:HasFocus() and n ~= self.value then
-            self.discard = true
-            self.count:ClearFocus()
-            self.discard = nil
-        end
+        self.field:SetValue(n)
         self.value = n
-        if not self.count:HasFocus() then self.count:SetText(tostring(n)) end
         self.minus:SetEnabled(n > self.min)
     end
     return s

@@ -67,9 +67,25 @@ local function LaterLines(farther)
     return out
 end
 
+local function FriendLines(itemID, Line)
+    local all = {}
+    for _, f in ipairs(ns.Requests.WhoNeeds(itemID)) do
+        local name = ShortName({ name = f.name, class = f.class })
+        if f.need > 0 then
+            Line(name .. Color(ns.UI.TEXT.white, " needs " .. f.need))
+        else
+            all[#all + 1] = name
+        end
+    end
+    if #all > 0 then
+        Line(ns.UI.JoinNames(all, nil, ns.UI.TEXT.white) .. Color(ns.UI.TEXT.white, #all == 1 and " needs this" or " need this"))
+    end
+end
+
 function Tip.Lines(itemID, list, withNames)
     local lines = {}
     local function Line(text, right) lines[#lines + 1] = right and (text .. "\t" .. right) or text end
+    FriendLines(itemID, Line)
 
     for _, t in ipairs(ns.ItemUses.Teaches(itemID) or {}) do
         local name = ns.RecipeName(t.recipe, t.prof)

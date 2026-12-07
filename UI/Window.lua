@@ -89,6 +89,7 @@ local SECTIONS = {
     { key = "camp", label = "Camp" },
     { key = "shopping", label = "Shopping" },
     { key = "gathering", label = "Gathering" },
+    { key = "requests", label = "Requests" },
 }
 local SECTION_HEIGHT, CHARACTER_HEIGHT, GAP = 26, 36, 2
 local PINNED = SECTION_HEIGHT + 13
@@ -285,7 +286,7 @@ local function RefreshSidebar(list, layoutOnly)
         items[#items + 1] = { heading = true }
         for _, item in ipairs(later) do items[#items + 1] = item end
     end
-    characterList.box:SetDataProvider(CreateDataProvider(items), ScrollBoxConstants.RetainScrollPosition)
+    UI.SetRows(characterList, items)
 end
 
 local function CreateWindow()

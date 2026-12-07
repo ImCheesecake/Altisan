@@ -785,7 +785,7 @@ function View.Redraw(keepScroll)
     if not (panel and current) then return end
     local rows = Rows(current)
     MeasureLines(rows)
-    panel.list.box:SetDataProvider(CreateDataProvider(rows), ScrollBoxConstants.RetainScrollPosition)
+    ns.UI.SetRows(panel.list, rows)
     RefreshPane(keepScroll)
 end
 

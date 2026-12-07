@@ -374,7 +374,7 @@ function NextUp.Refresh(list, width, layoutOnly, maxHeight)
     card.listFrame:SetHeight(math.max(1, listHeight + LIST_PAD))
     card.listFrame:SetShown(#shown > 0)
     if not (layoutOnly and card.list.box:HasDataProvider()) then
-        card.list.box:SetDataProvider(CreateDataProvider(shown), ScrollBoxConstants.RetainScrollPosition)
+        ns.UI.SetRows(card.list, shown)
     end
 
     card.count:SetText(#items > 0 and (count .. " of " .. #items) or "")

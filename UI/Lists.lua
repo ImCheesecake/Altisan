@@ -23,6 +23,10 @@ function UI.ScrollList(parent, extent, init, spacing)
     return list
 end
 
+function UI.SetRows(list, rows)
+    list.box:SetDataProvider(CreateDataProvider(rows), ScrollBoxConstants.RetainScrollPosition)
+end
+
 -- Cheaper than a new data provider, which rebuilds every row.
 function UI.RedrawRows(list, fill)
     if not list.box:HasDataProvider() then return false end

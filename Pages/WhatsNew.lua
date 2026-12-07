@@ -9,6 +9,18 @@ ns.WhatsNew = WhatsNew
 -- Newest first; the first version must match the .toc's. No date means not released yet.
 WhatsNew.CHANGES = {
     {
+        version = "0.17.0",
+        date = "2026-12-07",
+        intro = "Ask your friends for the materials you need. They see your requests on their item tooltips.",
+        groups = {
+            { "New", {
+                { "Requests", "a new page for the materials you ask friends for. Type a name, shift-click an item into the box, or right-click a recipe and pick its materials with **Ask friends for materials**. Each row shows which recipes it's for and how many you have. Fill in **Stop asking at** and the request ends once your characters have that many." },
+                { "Profession window", "right-click a learned recipe for **Ask friends for materials**." },
+                { "Sharing", "**Share with a friend** on the Requests page, or **Share material requests** when you right-click a player. Once they say yes, you see each other's requests on your item tooltips. They need Altisan too." },
+            } },
+        },
+    },
+    {
         version = "0.16.0",
         date = "2026-12-06",
         intro = "Shopping can show your materials as a chain: where each one comes from and who needs it.",
@@ -404,7 +416,7 @@ local function Entries(width)
 end
 
 local function Draw()
-    panel.list.box:SetDataProvider(CreateDataProvider(Entries(panel.listWidth)), ScrollBoxConstants.RetainScrollPosition)
+    ns.UI.SetRows(panel.list, Entries(panel.listWidth))
 end
 
 local function InitRow(row, entry)

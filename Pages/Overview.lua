@@ -286,7 +286,7 @@ function View.Refresh(list, width, height, layoutOnly, mixed)
             items[i] = { index = i, key = entry.key, char = entry.char, mixed = mixed }
             items[i].height = RowHeight(items[i])
         end
-        panel.list.box:SetDataProvider(CreateDataProvider(items), ScrollBoxConstants.RetainScrollPosition)
+        ns.UI.SetRows(panel.list, items)
     end
     panel.empty:SetShown(#list == 0)
 end

@@ -44,6 +44,14 @@ function Uses.IsCraftingItem(itemID)
     return uses[itemID] ~= nil or teaches[itemID] ~= nil
 end
 
+function Uses.Materials()
+    if not uses then BuildIndex() end
+    local out = {}
+    for itemID in pairs(uses) do out[#out + 1] = itemID end
+    table.sort(out)
+    return out
+end
+
 function Uses.Teaches(itemID)
     if not uses then BuildIndex() end
     return teaches[itemID]

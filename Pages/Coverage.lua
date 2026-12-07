@@ -302,6 +302,7 @@ local function TrackMenu(row)
                 if index then ns.Tracking.Untrack(index) else ns.Tracking.Track(item.id, h.key) end
             end)
         end
+        ns.UI.AskFriendsMenuLine(root, item.id, row)
         ns.Ignore.AddMenuLine(root, item.id)
     end)
 end
@@ -721,7 +722,7 @@ local function RefreshMiddle()
     middle.message:SetText(message)
     middle.message:SetShown(message ~= "")
     state.drawnKey = state.cols.key
-    middle.list.box:SetDataProvider(CreateDataProvider(state.items), ScrollBoxConstants.RetainScrollPosition)
+    ns.UI.SetRows(middle.list, state.items)
 end
 
 local function PickProfession()
@@ -756,7 +757,7 @@ function View.Refresh(list, width, height, layoutOnly)
         if state.cols.key ~= state.drawnKey then
             state.drawnKey = state.cols.key
             if not ns.UI.RedrawRows(panel.middle.list) then
-                panel.middle.list.box:SetDataProvider(CreateDataProvider(state.items), ScrollBoxConstants.RetainScrollPosition)
+                ns.UI.SetRows(panel.middle.list, state.items)
             end
         end
         return

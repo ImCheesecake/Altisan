@@ -225,7 +225,7 @@ function Camp.Refresh(list, width, height, layoutOnly)
 
     if layoutOnly and ns.UI.RedrawRows(panel.list, PlaceCells) then return end
     for _, p in ipairs(professions) do p.height = RowHeight(p) end
-    panel.list.box:SetDataProvider(CreateDataProvider(professions), ScrollBoxConstants.RetainScrollPosition)
+    ns.UI.SetRows(panel.list, professions)
     panel.empty:SetShown(#professions == 0)
 end
 

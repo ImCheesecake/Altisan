@@ -176,6 +176,7 @@ local function RecipeMenu(row)
         root:CreateButton(index and "Remove from shopping list" or "Add to shopping list", function()
             if index then ns.Tracking.Untrack(index) else ns.Tracking.Track(data.recipeID, currentKey) end
         end)
+        ns.UI.AskFriendsMenuLine(root, data.recipeID, row)
         ns.Ignore.AddMenuLine(root, data.recipeID)
     end)
 end

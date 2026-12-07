@@ -55,6 +55,13 @@ local DEFAULTS = {
     ignored = {},
     trainerSkill = {},
     favorPrice = {},
+    requests = {},
+    friends = {
+        known = {},
+        shared = {},
+        refused = {},
+        wants = {},
+    },
     errors = {},
 }
 
@@ -372,8 +379,17 @@ for event in pairs(handlers) do
         events:RegisterEvent(event)
     end
 end
+local listeners = {}
+function ns.OnEvent(event, fn)
+    if not listeners[event] then
+        listeners[event] = {}
+        if not handlers[event] then events:RegisterEvent(event) end
+    end
+    table.insert(listeners[event], fn)
+end
 events:SetScript("OnEvent", function(_, event, ...)
-    handlers[event](...)
+    if handlers[event] then handlers[event](...) end
+    for _, fn in ipairs(listeners[event] or {}) do fn(...) end
 end)
 
 BINDING_HEADER_ALTISAN = ns.TITLE

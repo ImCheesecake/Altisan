@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.17.0 (2026-12-07)
+
+Ask your friends for the materials you need. They see your requests on their item tooltips.
+
+### New
+
+- **Requests:** a new page for the materials you ask friends for. Type a name, shift-click an item into the box, or right-click a recipe and pick its materials with **Ask friends for materials**. Each row shows which recipes it's for and how many you have. Fill in **Stop asking at** and the request ends once your characters have that many.
+- **Profession window:** right-click a learned recipe for **Ask friends for materials**.
+- **Sharing:** **Share with a friend** on the Requests page, or **Share material requests** when you right-click a player. Once they say yes, you see each other's requests on your item tooltips. They need Altisan too.
+
 ## 0.16.0 (2026-12-06)
 
 Shopping can show your materials as a chain: where each one comes from and who needs it.
