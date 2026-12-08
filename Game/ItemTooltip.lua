@@ -69,10 +69,13 @@ end
 
 local function FriendLines(itemID, Line)
     local all = {}
-    for _, f in ipairs(ns.Requests.WhoNeeds(itemID)) do
+    for _, f in ipairs(ns.Requests.WhoNeeds(itemID, ns.CurrentCharacter())) do
         local name = ShortName({ name = f.name, class = f.class })
-        if f.need > 0 then
-            Line(name .. Color(ns.UI.TEXT.white, " needs " .. f.need))
+        local elsewhere = f.to and f.to.name ~= f.name
+        if f.need > 0 or elsewhere then
+            local text = name .. Color(ns.UI.TEXT.white, f.need > 0 and (" needs " .. f.need) or " needs this")
+            if elsewhere then text = text .. Color(ns.UI.TEXT.white, ", mail to ") .. ShortName({ name = f.to.name, class = f.to.class }) end
+            Line(text)
         else
             all[#all + 1] = name
         end
@@ -83,9 +86,14 @@ local function FriendLines(itemID, Line)
 end
 
 function Tip.Lines(itemID, list, withNames)
-    local lines = {}
-    local function Line(text, right) lines[#lines + 1] = right and (text .. "\t" .. right) or text end
+    local lines, blankNext = {}, false
+    local function Line(text, right)
+        if blankNext and text ~= " " then lines[#lines + 1] = " " end
+        blankNext = false
+        lines[#lines + 1] = right and (text .. "\t" .. right) or text
+    end
     FriendLines(itemID, Line)
+    blankNext = #lines > 0
 
     for _, t in ipairs(ns.ItemUses.Teaches(itemID) or {}) do
         local name = ns.RecipeName(t.recipe, t.prof)

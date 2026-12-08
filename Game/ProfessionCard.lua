@@ -225,7 +225,7 @@ function Card.Refresh()
 end
 
 -- Children of the crafting page: they move, scale and hide with Blizzard's window.
-ns.OnRefresh(function(layoutOnly) if not layoutOnly then Card.Refresh() end end)
+ns.OnDataChange(function() Card.Refresh() end)
 
 function Card.Init()
     local crafting = ProfessionsFrame and ProfessionsFrame.CraftingPage

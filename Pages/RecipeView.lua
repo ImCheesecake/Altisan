@@ -8,7 +8,7 @@ local View = {}
 ns.RecipeView = View
 
 local panel
-local tabs = {}
+local tabs, TabTooltip
 local currentKey, currentChar
 
 local ROW_HEIGHT = 20
@@ -176,7 +176,7 @@ local function RecipeMenu(row)
         root:CreateButton(index and "Remove from shopping list" or "Add to shopping list", function()
             if index then ns.Tracking.Untrack(index) else ns.Tracking.Track(data.recipeID, currentKey) end
         end)
-        ns.UI.AskFriendsMenuLine(root, data.recipeID, row)
+        ns.UI.AskFriendsMenuLine(root, data.recipeID, row, currentKey)
         ns.Ignore.AddMenuLine(root, data.recipeID)
     end)
 end
@@ -585,7 +585,11 @@ function View.Build(parent)
     local UI = ns.UI
     panel = CreateFrame("Frame", nil, parent)
     panel:SetAllPoints()
-    tabs = {}
+    tabs = UI.Tabs(panel, function(skillLine)
+        ns.view.profession = skillLine
+        View.Pick(nil)
+        View.RefreshTabs()
+    end, TabTooltip)
     panel:SetScript("OnEvent", function(_, event, key)
         local row = View.tooltipRow
         if event == "MODIFIER_STATE_CHANGED" and key and key:find("SHIFT") and row and GameTooltip:IsOwned(row) then
@@ -648,8 +652,8 @@ function View.Build(parent)
     return panel
 end
 
-local function TabTooltip(tab)
-    local char, prof = currentChar, ProfessionByLine(currentChar, tab.skillLine)
+function TabTooltip(tab)
+    local char, prof = currentChar, ProfessionByLine(currentChar, tab.key)
     if not prof then return end
     local UI = ns.UI
     GameTooltip:SetOwner(tab, "ANCHOR_BOTTOM")
@@ -666,21 +670,6 @@ local function TabTooltip(tab)
     GameTooltip:Show()
 end
 
-local function GetTab(index)
-    if tabs[index] then return tabs[index] end
-    local b = ns.UI.SelectableButton(panel, 26)
-    b.text:SetPoint("CENTER")
-    b:SetScript("OnClick", function(self)
-        ns.view.profession = self.skillLine
-        View.Pick(nil)
-        View.RefreshTabs()
-    end)
-    b:SetScript("OnEnter", TabTooltip)
-    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    tabs[index] = b
-    return b
-end
-
 local function RecipeProfessions(char)
     local list = {}
     for _, prof in ipairs(char.professions or {}) do
@@ -690,39 +679,19 @@ local function RecipeProfessions(char)
 end
 
 function View.RefreshTabs()
-    local char = currentChar
-    local previous
-    local professions = RecipeProfessions(char)
-
-    local function Label(prof, withSkill)
-        return withSkill and (prof.name .. " " .. ns.UI.Soft(prof.skill)) or prof.name
-    end
-    local withSkill, total = true, 0
-    for i, prof in ipairs(professions) do
-        local b = GetTab(i)
-        b.text:SetText(Label(prof, true))
-        total = total + b.text:GetStringWidth() + 24 + 4
-    end
-    if total > viewWidth then withSkill = false end
-
-    for i, prof in ipairs(professions) do
-        local b = GetTab(i)
-        b.skillLine = prof.skillLine
-        b.text:SetText(Label(prof, withSkill))
-        b:SetWidth(b.text:GetStringWidth() + 24)
-        b:ClearAllPoints()
-        if previous then
-            b:SetPoint("LEFT", previous, "RIGHT", 4, 0)
-        else
-            b:SetPoint("TOPLEFT", 0, TABS_TOP)
+    local professions = RecipeProfessions(currentChar)
+    local function Labels(withSkill)
+        local labels = {}
+        for i, prof in ipairs(professions) do
+            labels[i] = withSkill and (prof.name .. " " .. ns.UI.Soft(prof.skill)) or prof.name
         end
-        b:SetSelected(prof.skillLine == ns.view.profession)
-        b:Show()
-        previous = b
+        return labels
     end
-    for i = #professions + 1, #tabs do
-        tabs[i]:Hide()
-    end
+    local labels = Labels(true)
+    if ns.UI.TabsWidth(labels) > viewWidth then labels = Labels(false) end
+    local items = {}
+    for i, prof in ipairs(professions) do items[i] = { key = prof.skillLine, label = labels[i] } end
+    tabs:Set(items, ns.view.profession, 0, TABS_TOP)
 end
 
 -- table.sort isn't stable: the original position breaks ties, keeping Blizzard's order.

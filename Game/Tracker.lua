@@ -26,7 +26,7 @@ function ns.RedrawTracker()
     end
     if section then section:MarkDirty() end
 end
-ns.OnRefresh(function(layoutOnly) if not layoutOnly then ns.RedrawTracker() end end)
+ns.OnDataChange(function() ns.RedrawTracker() end)
 
 -- Blizzard's tracker lines only follow links.
 local function OnLineClick(line, button)

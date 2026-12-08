@@ -89,6 +89,11 @@ local ROWS = {
               { value = "fixed", label = "Fixed", tooltip = "Where the game shows its tooltips, or wherever a tooltip addon moved them." },
           } }),
 
+    { kind = "header", label = "Mailbox" },
+    WithSaved({ kind = "check", key = "MAIL_CARD", label = "Show friends' requests at the mailbox", default = true,
+          group = "window", name = "mailCard", after = function() ns.MailCard.Refresh() end,
+          tooltip = "Beside Blizzard's Send Mail: what friends ask for that this character carries. A click fills in the name and attaches the items. You press Send." }),
+
     { kind = "header", label = "Profession window" },
     WithSaved({ kind = "check", key = "SLOT_NOTES", label = "Show where to get missing materials", default = true,
           group = "window", name = "slotNotes", after = function() ns.ProfessionCard.Refresh() end,

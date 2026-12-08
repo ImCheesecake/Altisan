@@ -26,21 +26,21 @@ local function AskButton(n)
     return n == 0 and "Ask friends" or ("Ask friends for %s"):format(UI.Count(n, "material", "materials"))
 end
 
-function UI.AskFriendsFor(recipeID, owner)
+function UI.AskFriendsFor(recipeID, owner, key)
     pick = pick or UI.PickList("AltisanAskFriends", 300)
     local items = {}
     for _, m in ipairs(ns.Requests.Materials(recipeID)) do
         local label = UI.ItemIconLabel(m.itemID, 20, " ", function()
-            if pick:IsOpenFor(recipeID) then UI.AskFriendsFor(recipeID, owner) end
+            if pick:IsOpenFor(recipeID) then UI.AskFriendsFor(recipeID, owner, key) end
         end)
         items[#items + 1] = { key = m.itemID, label = label, locked = m.asked, note = m.asked and "on your list" or nil }
     end
     pick:Open(owner, recipeID, ns.RecipeName(recipeID) or "", "Ask friends for", items, AskButton,
-        function(itemIDs) ns.Requests.AskFor(recipeID, itemIDs) end)
+        function(itemIDs) ns.Requests.AskFor(recipeID, itemIDs, key) end)
 end
 
-function UI.AskFriendsMenuLine(root, recipeID, owner)
-    root:CreateButton("Ask friends for materials", function() UI.AskFriendsFor(recipeID, owner) end)
+function UI.AskFriendsMenuLine(root, recipeID, owner, key)
+    root:CreateButton("Ask friends for materials", function() UI.AskFriendsFor(recipeID, owner, key) end)
 end
 
 function UI.ShareMenu(owner)

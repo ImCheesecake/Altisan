@@ -149,12 +149,57 @@ function UI.MakeSelectable(b)
     return b
 end
 
+function UI.PickedTint(row)
+    local tint = UI.RoundedBox(row, 6)
+    tint:SetFill(C.selected)
+    UI.RoundedHover(row, 6)
+    return tint
+end
+
 function UI.SelectableButton(parent, height)
     local b = UI.MakeSelectable(CreateFrame("Button", nil, parent))
     b:SetHeight(height)
     b.text:SetWordWrap(false)
     b:SetSelected(false)
     return b
+end
+
+UI.TAB = { pad = 24, gap = 4 }
+
+function UI.TabsWidth(labels)
+    local total = 0
+    for _, label in ipairs(labels) do total = total + UI.TextWidth(label, "GameFontHighlight") + UI.TAB.pad + UI.TAB.gap end
+    return total
+end
+
+function UI.Tabs(parent, onPick, onEnter)
+    local tabs = { buttons = {} }
+    local function Button(i)
+        if tabs.buttons[i] then return tabs.buttons[i] end
+        local b = UI.SelectableButton(parent, UI.PAGE.tabHeight)
+        b.text:SetPoint("CENTER")
+        b:SetScript("OnClick", function(self) onPick(self.key) end)
+        if onEnter then
+            b:SetScript("OnEnter", onEnter)
+            b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        end
+        tabs.buttons[i] = b
+        return b
+    end
+    function tabs:Set(items, selected, x, y)
+        for i, item in ipairs(items) do
+            local b = Button(i)
+            b.key = item.key
+            b.text:SetText(item.label)
+            b:SetWidth(b.text:GetStringWidth() + UI.TAB.pad)
+            b:ClearAllPoints()
+            if i == 1 then b:SetPoint("TOPLEFT", x, y) else b:SetPoint("LEFT", self.buttons[i - 1], "RIGHT", UI.TAB.gap, 0) end
+            b:SetSelected(item.key == selected)
+            b:Show()
+        end
+        for i = #items + 1, #self.buttons do self.buttons[i]:Hide() end
+    end
+    return tabs
 end
 
 -- The box is a frame one level below the edit box so it never covers the text.

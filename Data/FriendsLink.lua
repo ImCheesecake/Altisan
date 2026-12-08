@@ -318,7 +318,13 @@ end
 
 C_ChatInfo.RegisterAddonMessagePrefix(L.PREFIX)
 
-ns.OnEvent("PLAYER_ENTERING_WORLD", function() C_Timer.After(L.GREET_AFTER, function() L.Greet() end) end)
+local inBattle = false
+-- No addon message crosses a battleground's walls: leaving one, greet every friend again to catch up.
+ns.OnEvent("PLAYER_ENTERING_WORLD", function()
+    local left = inBattle and not ns.InBattle()
+    inBattle = ns.InBattle()
+    C_Timer.After(L.GREET_AFTER, function() L.Greet(left) end)
+end)
 ns.OnEvent("CHAT_MSG_ADDON", function(prefix, text, channel, sender)
     if prefix ~= L.PREFIX then return end
     if channel == "WHISPER" then return L.Dispatch({ name = sender }, text, sender) end

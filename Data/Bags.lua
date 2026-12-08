@@ -23,7 +23,7 @@ local function Read(containers, items)
     return items
 end
 
-local function BagContainers()
+function Bags.BagContainers()
     local list = { 0, 1, 2, 3, 4 }
     if Enum and Enum.BagIndex and Enum.BagIndex.ReagentBag then table.insert(list, Enum.BagIndex.ReagentBag) end
     return list
@@ -89,7 +89,7 @@ end
 function Bags.ScanBags()
     local char = ns.CurrentCharacter()
     if not char then return end
-    Store(char, "bags", Read(BagContainers(), {}))
+    Store(char, "bags", Read(Bags.BagContainers(), {}))
 end
 
 local bankOpen = false

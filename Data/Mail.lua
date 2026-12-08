@@ -9,6 +9,7 @@ ns.Mail = Mail
 local DAY = 86400
 -- Blizzard's ATTACHMENTS_MAX_RECEIVE / _SEND live in MailFrame, which loads on demand.
 local RECEIVE_SLOTS, SEND_SLOTS = 16, 12
+Mail.SEND_SLOTS = SEND_SLOTS
 local SENT_DAYS = 30
 
 local function Totals(lots)
@@ -67,7 +68,8 @@ local function Receiver(typed)
     if not (me and name and name ~= "") then return nil end
     if realm and realm ~= "" and realm:gsub("%s", "") ~= me.realm then return nil end
     for _, char in pairs(ns.db.characters) do
-        if char ~= me and char.name and char.name:lower() == name:lower() and ns.Bags.CanMail(me, char) then return char end
+        local named = (char.fullName or ""):lower() == name:lower() or (char.name or ""):lower() == name:lower()
+        if char ~= me and named and ns.Bags.CanMail(me, char) then return char end
     end
 end
 
@@ -75,8 +77,6 @@ local sending
 
 function Mail.OnSend(recipient)
     sending = nil
-    local char = Receiver(recipient)
-    if not char or (GetSendMailCOD() or 0) > 0 then return end
     local lots, expires = {}, time() + SENT_DAYS * DAY
     for slot = 1, SEND_SLOTS do
         local _, itemID, _, count = GetSendMailItem(slot)
@@ -84,13 +84,19 @@ function Mail.OnSend(recipient)
             lots[#lots + 1] = { itemID = itemID, count = count or 1, expires = expires }
         end
     end
-    if #lots > 0 then sending = { char = char, lots = lots } end
+    if #lots == 0 then return end
+    local char = (GetSendMailCOD() or 0) == 0 and Receiver(recipient) or nil
+    sending = { char = char, recipient = recipient, lots = lots }
 end
 
 function Mail.OnSendSuccess()
     local s = sending
     sending = nil
     if not s then return end
+    if not s.char then
+        ns.Requests.Sent(s.recipient, s.lots)
+        return ns.RefreshWindow()
+    end
     local mail = s.char.mail or { items = {}, lots = {} }
     s.char.mail = mail
     mail.lots = mail.lots or {}

@@ -1,11 +1,11 @@
 -- QuestieDBForever: where to get Forever's own recipes that LibProfessionDB has no source for, which
 -- vendors sell an item, and the NPCs they name that LibQuestDB lacks. From QuestieDB's GPLv3 Forever layers (the generated
--- delta-base and the player traces), commit 3544060832c89501431f34cad50f08a036cb137c. Written by Altisan's dev/questiedb.js.
+-- delta-base and the player traces), commit 83878a60fcfa7170884304f001743f608fdc34f9. Written by Altisan's dev/questiedb.js.
 
 local _, ns = ...
 
 ns.QuestieForever = {
-    commit = "3544060832c89501431f34cad50f08a036cb137c",
+    commit = "83878a60fcfa7170884304f001743f608fdc34f9",
     -- [recipe spell ID] = { vendor = { NPC IDs }, drop = { every NPC ID }, quest = { quest IDs } }
     sources = {
 [12062]={drop={4658}},

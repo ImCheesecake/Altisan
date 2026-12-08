@@ -21,6 +21,7 @@ local DEFAULTS = {
         planCard = true,
         cardsHidden = false,
         slotNotes = true,
+        mailCard = true,
         plan = true,
         planFolded = {},
         shoppingChain = false,
@@ -61,16 +62,14 @@ local DEFAULTS = {
         shared = {},
         refused = {},
         wants = {},
+        sent = {},
     },
     errors = {},
 }
 
 local MAX_ERRORS = 10
 local early = {}
-local function KeepError(message, stack)
-    if canaccessvalue and not canaccessvalue(message) then return end
-    local text = tostring(message)
-    if not (text:find("AddOns[\\/]" .. ADDON_NAME .. "[\\/]") or text:find("^" .. ADDON_NAME .. " ")) then return end
+local function SaveError(text, stack)
     local list = ns.db and ns.db.errors or early
     local now = date("%Y-%m-%d %H:%M")
     for _, e in ipairs(list) do
@@ -81,6 +80,21 @@ local function KeepError(message, stack)
     end
     list[#list + 1] = { message = text, stack = stack, count = 1, first = now, last = now }
     while #list > MAX_ERRORS do table.remove(list, 1) end
+end
+local function KeepError(message, stack)
+    if canaccessvalue and not canaccessvalue(message) then return end
+    local text = tostring(message)
+    if not (text:find("AddOns[\\/]" .. ADDON_NAME .. "[\\/]") or text:find("^" .. ADDON_NAME .. " ")) then return end
+    SaveError(text, stack)
+end
+-- The game names whichever addon ran last, so every blocked action is kept, not only ours.
+local saidBlocked = {}
+function ns.KeepBlocked(event, addon, fn)
+    local text = ("%s: the game blocked %s from %s"):format(event, tostring(addon), tostring(fn))
+    SaveError(text, debugstack and debugstack(2, 12, 0) or nil)
+    if saidBlocked[text] then return end
+    saidBlocked[text] = true
+    DEFAULT_CHAT_FRAME:AddMessage(("%s: The game blocked %s from %s."):format(ADDON_NAME, tostring(addon), tostring(fn)))
 end
 local gameHandler = geterrorhandler()
 seterrorhandler(function(message, ...)
@@ -109,8 +123,14 @@ function ns.PlayerNames()
     return name, surname, fullName
 end
 
+function ns.InBattle()
+    local _, instance = IsInInstance()
+    return instance == "pvp" or instance == "arena"
+end
+
 local redraws = {}
 function ns.OnRefresh(redraw) redraws[#redraws + 1] = redraw end
+function ns.OnDataChange(fn) ns.OnRefresh(function(layoutOnly) if not layoutOnly then fn() end end) end
 ns.dataStamp = 0
 function ns.RefreshWindow(layoutOnly)
     if not layoutOnly then ns.dataStamp = ns.dataStamp + 1 end
@@ -161,6 +181,25 @@ local function Rekey(list, old, new, field)
     end
 end
 
+local OLD_RULESETS = { PvP = "PvP", PvE = "PvE", RPPvP = "RP-PvP", RPPvE = "RP", RP = "RP" }
+function ns.RulesetName(text)
+    if not text or text == "" then return nil end
+    return OLD_RULESETS[text:match("%d(%a+)$") or ""] or text
+end
+
+-- Forever has no realms, only rulesets, and its game rules tell them apart.
+function ns.CurrentRuleset()
+    if not (C_GameRules and C_GameRules.IsGameRuleActive and Enum.GameRule) then return nil end
+    local pvp = C_GameRules.IsGameRuleActive(Enum.GameRule.PvPRuleset)
+    local rp = C_GameRules.IsGameRuleActive(Enum.GameRule.RPRuleset)
+    if rp then return pvp and "RP-PvP" or "RP" end
+    return pvp and "PvP" or "PvE"
+end
+
+function ns.FixRulesets(db)
+    for _, char in pairs(db.characters or {}) do char.ruleset = ns.RulesetName(char.ruleset) end
+end
+
 -- Forever dropped realms from names when layers came in: "Name-Realm" keys become "Name-", and the
 -- old realm stays as the ruleset, since PvP and PvE characters still can't mail each other.
 function ns.MergeRealmKeys(db)
@@ -174,7 +213,7 @@ function ns.MergeRealmKeys(db)
     for _, old in ipairs(olds) do
         local char = db.characters[old]
         local new = old:sub(1, -#char.realm - 1)
-        char.ruleset = char.ruleset or char.realm
+        char.ruleset = ns.RulesetName(char.ruleset or char.realm)
         local twin = db.characters[new]
         if not (twin and twin.ruleset and twin.ruleset ~= char.ruleset) then
             if twin then MergeInto(twin, char) else char.realm, db.characters[new] = "", char end
@@ -250,6 +289,7 @@ function ns.ScanCharacter()
     char.className = className
     char.level = UnitLevel("player")
     char.faction = UnitFactionGroup("player")
+    char.ruleset = ns.CurrentRuleset() or char.ruleset
     char.race = select(2, UnitRace("player"))
     char.sex = UnitSex("player")
     char.lastSeen = time()
@@ -306,6 +346,7 @@ function handlers.ADDON_LOADED(name)
     AltisanDB.window.style = nil
     if AltisanDB.window.look == "blizzard" then AltisanDB.window.look = "radar" end
     ns.ForgetOldScans(AltisanDB)
+    ns.FixRulesets(AltisanDB)
     if not AltisanDB.tooltips.reachMoved then
         if AltisanDB.tooltips.reach == 50 then AltisanDB.tooltips.reach = 20 end
         AltisanDB.tooltips.reachMoved = true
@@ -391,6 +432,9 @@ events:SetScript("OnEvent", function(_, event, ...)
     if handlers[event] then handlers[event](...) end
     for _, fn in ipairs(listeners[event] or {}) do fn(...) end
 end)
+for _, event in ipairs({ "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN" }) do
+    ns.OnEvent(event, function(addon, fn) pcall(ns.KeepBlocked, event, addon, fn) end)
+end
 
 BINDING_HEADER_ALTISAN = ns.TITLE
 BINDING_NAME_ALTISAN_TOGGLE = "Open Altisan"

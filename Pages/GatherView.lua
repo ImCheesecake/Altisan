@@ -305,9 +305,7 @@ end
 local function InitGatherRow(row, data)
     if not row.made then
         row.made = true
-        row.picked = UI.RoundedBox(row, 6)
-        row.picked:SetFill(UI.C.selected)
-        UI.RoundedHover(row, 6)
+        row.picked = UI.PickedTint(row)
         row.note = UI.Text(row, "GameFontHighlightSmall", 0)
         row.name = UI.Text(row, "GameFontHighlight", 0)
         row.line = UI.Text(row)

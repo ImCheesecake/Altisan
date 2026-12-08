@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.18.0 (2026-12-08)
+
+See what your friends ask for, and fill in the mail for them at the mailbox.
+
+### New
+
+- **Requests:** a **Friends** tab lists what your friends ask for that your characters can mail, A to Z. Click an item to see who asks, how many, and which character to mail it to. Search by item or name.
+- **Mailbox:** on the **Send Mail** tab, a card lists the requests this character can fill. Click one to fill in the name and attach the items. You still press Send. Turn it off with **Show friends' requests at the mailbox** in Settings.
+- **Chat:** when the game blocks an addon from an action, Altisan names the addon and what it tried, once per kind.
+
+### Changed
+
+- **Requests:** each request says which of your characters to mail it to, under **Mail to**. A search that finds nothing says why.
+- **Item tooltip:** a friend's request shows only when the character you're on can mail them, and says which character to mail it to.
+
+### Fixed
+
+- **Characters:** Altisan knows again which ruleset each character is on, so it no longer treats PvE and PvP characters as able to mail each other.
+- **Sharing:** after a battleground, friends who share with you get your requests again.
+- **Mail:** items mailed to your own character count even when you type the full name.
+
 ## 0.17.0 (2026-12-07)
 
 Ask your friends for the materials you need. They see your requests on their item tooltips.
