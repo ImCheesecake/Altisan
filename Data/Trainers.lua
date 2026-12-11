@@ -1,5 +1,5 @@
--- Trainers.lua: what profession trainers ask, read from their window when a player talks to one and
--- saved for the account (trainerSkill[recipeID] = skill). LibProfessionDB's are Vanilla's on Forever.
+-- Trainers.lua: what profession trainers ask and charge, read from their window when a player talks to
+-- one and saved for the account. LibProfessionDB's skills are Vanilla's on Forever.
 
 local _, ns = ...
 
@@ -50,7 +50,7 @@ function Trainers.EachService(each, allServices)
         for i = 1, GetNumTrainerServices() do
             local name = GetTrainerServiceInfo(i)
             local skill, rank = GetTrainerServiceSkillReq(i)
-            each(name, skill, rank)
+            each(name, skill, rank, GetTrainerServiceCost and GetTrainerServiceCost(i))
         end
     end)
     if not ok or not allServices then PutFiltersBack() end
@@ -61,8 +61,8 @@ end
 -- allServices only on TRAINER_SHOW: the server lists a filter's services only with the next
 -- TRAINER_UPDATE, so that read restores the filters; it fires one more, read without switching.
 function Trainers.Read(allServices)
-    local ranks, byLine = {}, {}
-    local ok, err = Trainers.EachService(function(name, skill, rank)
+    local ranks, fees, byLine = {}, {}, {}
+    local ok, err = Trainers.EachService(function(name, skill, rank, fee)
         local line = name and rank and skill and LineByName(skill)
         if not line then return end
         byLine[line] = byLine[line] or RecipesByName(line)
@@ -70,6 +70,8 @@ function Trainers.Read(allServices)
             -- A name two services share with different skills is left out: either could be this one.
             local seen = ranks[recipeID]
             ranks[recipeID] = (seen == nil or seen == rank) and rank or false
+            local paid = fees[recipeID]
+            fees[recipeID] = fee and (paid == nil or paid == fee) and fee or false
         end
     end, allServices)
     if not ok then
@@ -80,6 +82,12 @@ function Trainers.Read(allServices)
     for recipeID, rank in pairs(ranks) do
         if rank and ns.db.trainerSkill[recipeID] ~= rank then
             ns.db.trainerSkill[recipeID] = rank
+            changed = changed + 1
+        end
+    end
+    for recipeID, fee in pairs(fees) do
+        if fee and ns.db.trainerFee[recipeID] ~= fee then
+            ns.db.trainerFee[recipeID] = fee
             changed = changed + 1
         end
     end

@@ -9,11 +9,12 @@ Altisan embeds these libraries unchanged. Each belongs to its authors.
 | LibDataBroker-1.1 | minor 4 | None stated by the author | https://github.com/tekkub/libdatabroker-1-1 |
 | LibDBIcon-1.0 | minor 57 | Ace3 BSD-style | https://www.curseforge.com/wow/addons/libdbicon-1-0 |
 | LibProfessionDB | 1.10.1 (minor 14) | MIT | https://www.curseforge.com/wow/addons/libprofessiondb |
-| LibQuestDB | 0.2.0 (minor 26), NPCs and quest givers | MIT | https://www.curseforge.com/wow/addons/questdb (project 1700352, file 9768606) |
-| LibItemDB | 1.15.0 (minor 52), where items are sold and their price, Forever's data | MIT | https://www.curseforge.com/wow/addons/libitemdb (project 1558208, file 10028355) |
+| LibQuestDB | 0.2.3 (minor 26), NPCs and quest givers | MIT | https://www.curseforge.com/wow/addons/questdb (project 1700352, file 10147170) |
+| LibItemDB | 1.15.1 (minor 52), where items are sold and their price, Forever's data | MIT | https://www.curseforge.com/wow/addons/libitemdb (project 1558208, file 10147070) |
 | ForeverTracker | shortest-path-forever commit 7231cca (2026-11-09), `UI/TrackerQuestie.lua`, `TrackerEqot.lua`, `TrackerLock.lua`, `TrackerOrder.lua`, `TrackerHost.lua` | GPL-3.0-or-later (`LICENSE`) | https://github.com/cjber/shortest-path-forever |
 | GatherLiteNodes | GatherLite commit b8d87b5 (`scripts/nodes.lua`, 2026-11-11), the skill each herb and ore node needs | MIT (`LICENSE`) | https://github.com/Wuild/GatherLite |
-| QuestieDBForever | QuestieDB commit 83878a6 (1.1.11, 2026-12-07), Forever recipe sources, item vendors and their NPCs | GPLv3 (`LICENSE.md`) | https://github.com/Questie/QuestieDB |
+| ForeverDBZones | ForeverDB 0.90.1 (`Data/Zones.lua`, client build 71346, 2026-12-10), each zone's side and level range | GPL-3.0 with an attribution term (`LICENSE.txt`, `NOTICE.txt`, `COPYING.txt`) | https://www.curseforge.com/wow/addons/foreverdb (project 1725334, file 10182178) |
+| QuestieDBForever | QuestieDB commit fd2269f (1.1.13, 2026-12-10), Forever recipe sources, item vendors and their NPCs | GPLv3 (`LICENSE.md`) | https://github.com/Questie/QuestieDB |
 
 All three Lib*DB are by Pimptasty (the name in their licences), https://www.curseforge.com/members/pmptasty on CurseForge.
 
@@ -31,9 +32,10 @@ another addon, LibStub uses that one.
 
 LibQuestDB is cut down to its NPC files (names, titles, factions, spawn points, zones) and
 who gives each quest (`Quests.lua`): no quest text, rewards, objects, routes, walk map or `QuestieSource.lua`. Its data is re-expressed from the CMaNGOS world
-database (GPL-3.0); the library itself is MIT. Since 0.2.0 it also has 30 of Forever's own NPCs
-from its author's in-game capture (`HarvestNPCs.lua`, `HarvestNPCText.lua`; captured on Alliance
-only, so their faction is what an Alliance character saw), and files capital-city NPCs under the
+database (GPL-3.0); the library itself is MIT. It also has Forever's own NPCs
+from its author's in-game capture (`HarvestNPCs.lua`, `HarvestNPCText.lua`; 30 since 0.2.0, 494
+since 0.2.2; captured on Alliance only, so their faction is what an Alliance character saw: a
+vendor both factions use reads Alliance), and since 0.2.0 files capital-city NPCs under the
 city instead of the zone around it. `LibQuestDB.xml` lists the files and how to update.
 
 LibItemDB is cut down to its library file and Forever data files: `ItemPlaces.lua` (which
@@ -69,9 +71,18 @@ vendors, drops and quests for each recipe LibProfessionDB's `Sources.lua` has no
 `VendorSources.lua`, the Alliance Merchant's Favor quartermasters and two Alliance gold vendors, isn't read, so the Horde ones
 stay), the vendors of every
 item it has them for (Forever's own items, which LibItemDB's lists lack), and the NPCs
-those name that LibQuestDB lacks. QuestieDB's rows come from Wowhead's Forever data. To update:
+those name that LibQuestDB lacks or knows only from its capture (Altisan takes QuestieDB's faction
+for those). QuestieDB's rows come from Wowhead's Forever data. To update:
 `git clone https://github.com/Questie/QuestieDB`, then `cd dev && node questiedb.js <that folder>`
 (it writes the file and copies the licence), and change the commit above.
+
+ForeverDBZones isn't a library but one of ForeverDB's data files, copied unchanged: for each
+zone (by map ID) its continent, side, level range (each faction's too), quest hubs with their own
+ranges and flight nodes, from levels players saw in Forever where it has them. Data from
+ForeverDB.net (https://foreverdb.net). Its licence asks for that credit line wherever Altisan lists
+its sources, and keeps its first line. It sets `ns.zoneData` on Altisan's own table. To update:
+download the newest ForeverDB from CurseForge and copy `ForeverDB/Data/Zones.lua`,
+`LICENSE.txt`, `NOTICE.txt` and `COPYING.txt` here, then change the version above.
 
 GatherLiteNodes isn't a library but data, written by Altisan's `dev/gatherlite.js` from GatherLite's
 `scripts/nodes.lua` (MIT, by Wuild): for each herb and ore node, by object ID, the first skill

@@ -103,14 +103,10 @@ local ROWS = {
           tooltip = "Beside Blizzard's profession window: whether the recipe is in your plan, what's missing when the lines beside the materials are off or don't fit, who else knows it, and the track buttons." }),
     WithSaved({ kind = "check", key = "SKILL_PLAN", label = "Show a plan to the next rank", default = true,
           group = "window", name = "plan", after = function() ns.RefreshWindow() end,
-          tooltip = "What to craft to reach the most your training allows: the fewest crafts and materials, then what your characters already know and hold. On the card beside Blizzard's profession window, the character page and Next up." }),
+          tooltip = "What to craft to reach the most your training allows, for the least gold: what your characters hold is free, and recipes come only from places you can reach at your level. On the card beside Blizzard's profession window, the character page and Next up." }),
     WithSaved({ kind = "check", key = "PLAN_CARD", label = "Beside Blizzard's window", default = true,
           under = "SKILL_PLAN", group = "window", name = "planCard", after = function() ns.ProfessionCard.Refresh() end,
           tooltip = "Your plan to the next rank beside Blizzard's profession window. The character page and Next up keep it either way." }),
-    WithSaved({ kind = "check", key = "PLAN_CHEAPEST", label = "Plan the cheapest way, by Auctionator's prices", default = false,
-          under = "SKILL_PLAN", group = "window", name = "planCheapest", after = function() ns.RefreshWindow() end,
-          available = function() return ns.AH.Available() end, unavailable = "Needs Auctionator.",
-          tooltip = "Picks the recipes that cost least by your Auctionator scans, counting what your characters hold as free, instead of the fewest crafts and materials." }),
 }
 
 local byKey = {}

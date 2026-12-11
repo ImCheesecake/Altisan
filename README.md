@@ -28,6 +28,8 @@ Altisan can read its recipes.
 GPLv3, see `LICENSE`. The libraries in `Libs/` keep their own licenses, listed in
 `Libs/README.md`.
 
+Zone levels: Data from ForeverDB.net (https://foreverdb.net).
+
 `Libs/QuestieDBForever` is built from [QuestieDB](https://github.com/Questie/QuestieDB)'s data.
 To rebuild it, clone QuestieDB, then run:
 

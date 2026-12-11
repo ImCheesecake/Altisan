@@ -14,6 +14,7 @@ end
 local FACTION = { Alliance = "A", Horde = "H" }
 
 local function MyFaction() return FACTION[UnitFactionGroup("player") or ""] end
+local function SideOf(char) return char and FACTION[char.faction or ""] or MyFaction() end
 local function OnMySide(side, mine) return not mine or not side or side:find(mine, 1, true) ~= nil end
 
 local function MapName(mapID)
@@ -48,14 +49,17 @@ local function SortPlaces(list)
     end)
 end
 
-function Places.OnMySide(side) return OnMySide(side, MyFaction()) end
+function Places.OnMySide(side, char) return OnMySide(side, SideOf(char)) end
+function Places.SideOf(char) return SideOf(char) end
 
 local fromQuestie = {}
 function Places.NPC(npcID)
     local db = QuestDB()
     local npc = db and db:GetNPC(npcID)
-    if npc then return npc end
     local row = ns.QuestieForever and ns.QuestieForever.npcs[npcID]
+    -- The library's in-game capture gives the side one Alliance character saw; QuestieDB's is the NPC's own.
+    if npc and row then npc.friendlyToFaction = row[3] or nil end
+    if npc then return npc end
     if not row then return nil end
     if not fromQuestie[npcID] then
         fromQuestie[npcID] = { name = row[1], subName = row[2] or nil, friendlyToFaction = row[3] or nil,
@@ -135,11 +139,11 @@ local function QuestLabel(questID, quest)
     return (title and ("Quest: " .. title) or "Quest") .. (quest.hidden == "seasonal" and " (holiday)" or "")
 end
 
-function Places.ForRecipe(recipeID)
+function Places.ForRecipe(recipeID, char)
     local db = QuestDB()
     local sources = ns.RecipeSources(recipeID)
     if not sources then return {}, 0, nil, {} end
-    local mine = MyFaction()
+    local mine = SideOf(char)
     local here = Here()
     local list, total, left, kinds = {}, 0, false, {}
     local function Add(p, theirs)
@@ -169,7 +173,7 @@ function Places.ForRecipe(recipeID)
 end
 
 local skillQuests = {}
-function Places.ForSkillQuests(skillLine, skill)
+function Places.ForSkillQuests(skillLine, skill, char)
     local db = QuestDB()
     if not db then return {} end
     local id = skillLine .. ":" .. skill
@@ -182,7 +186,7 @@ function Places.ForSkillQuests(skillLine, skill)
         end
         skillQuests[id] = ids
     end
-    local mine, here, list = MyFaction(), Here(), {}
+    local mine, here, list = SideOf(char), Here(), {}
     for _, questID in ipairs(skillQuests[id]) do
         local quest = db:GetQuest(questID)
         for _, npcID in ipairs(quest.startedBy.npcs or {}) do
@@ -197,11 +201,12 @@ function Places.ForSkillQuests(skillLine, skill)
     return list
 end
 
-function Places.Kept(kept, recipeID)
-    local k = kept[recipeID]
+function Places.Kept(kept, recipeID, char)
+    local key = recipeID .. (SideOf(char) or "")
+    local k = kept[key]
     if not k then
-        k = { Places.ForRecipe(recipeID) }
-        kept[recipeID] = k
+        k = { Places.ForRecipe(recipeID, char) }
+        kept[key] = k
     end
     return k[1], k[2], k[3]
 end
@@ -211,12 +216,13 @@ end
 local MAX_VENDORS = 8
 local vendorsOf = {}
 
-function Places.Vendors(itemID)
-    local sold = vendorsOf[itemID]
+function Places.Vendors(itemID, char)
+    local mine = SideOf(char)
+    local key = itemID .. (mine or "")
+    local sold = vendorsOf[key]
     if sold == nil then
         local items = LibStub and LibStub("LibItemDB-1.0", true)
         local rows = items and items.GetItemPlaces and items:GetItemPlaces(itemID)
-        local mine = MyFaction()
         local count, ours, listed = 0, {}, {}
         for _, row in ipairs(rows or {}) do
             if row.kind == "vendor" then
@@ -237,12 +243,12 @@ function Places.Vendors(itemID)
         local stack = ns.VendorStacks[itemID] or 1
         sold = (count >= MAX_VENDORS or #ours > 0) and { count = count, ours = ours, stack = stack,
             price = stackPrice and stackPrice / stack } or false
-        vendorsOf[itemID] = sold
+        vendorsOf[key] = sold
     end
     if not sold then return nil end
     local info = { price = sold.price, stack = sold.stack, places = {} }
     if sold.count < MAX_VENDORS then
-        local db, here, mine = QuestDB(), Here(), MyFaction()
+        local db, here = QuestDB(), Here()
         for _, row in ipairs(sold.ours) do
             local p = Place(db, row.id, row.name, "vendor", mine, here)
             local spot = not p.mapID and row.places and row.places[1]

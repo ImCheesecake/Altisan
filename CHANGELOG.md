@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.19.0 (2026-12-11)
+
+The plan to your next rank is rebuilt. It finds the cheapest way up, lists what to do for it, and keeps itself up to date.
+
+### New
+
+- **Plan to the next rank:** each step shows the skill where its recipe turns yellow, green and grey. Materials show as things to do, in order: mail from another character, take out of your mailbox or bank, buy, make first. What's already in your bags isn't listed. **Before you start** lists the tools a step needs, like an Arclight Spanner, and recipes to learn so you can make a material yourself. **Farther away** names a place above your level that would save gold, with **Plan with <place>**. The × takes it off again.
+
+### Changed
+
+- **Plan to the next rank:** the plan is the cheapest route to the next rank. It uses what your characters hold and recipes from places you can reach at your level. It makes a material only when that's cheaper than buying it. It updates itself as you level, loot and buy, and says when it changed and what that saves. The setting **Plan the cheapest way, by Auctionator's prices** is gone, since every plan is now the cheapest.
+- **Where to learn it:** more of Forever's own NPCs, and a vendor for 15 recipes that had none, among them 12 Leatherworking patterns in Cenarion Hold.
+
+### Fixed
+
+- **Character page and plans:** a character of the other faction now sees their own side's trainers, vendors and quest givers.
+
 ## 0.18.0 (2026-12-08)
 
 See what your friends ask for, and fill in the mail for them at the mailbox.

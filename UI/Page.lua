@@ -306,10 +306,12 @@ end
 
 local function TitleTip(b, tooltip)
     b:SetScript("OnEnter", function(self)
-        local text = type(tooltip) == "function" and tooltip() or tooltip
+        local text, line
+        if type(tooltip) == "function" then text, line = tooltip() else text = tooltip end
         if not text then return end
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText(text, unpack(UI.Hex(UI.TEXT.white)))
+        if line then UI.TipLine(GameTooltip, line, "light", true) end
         GameTooltip:Show()
     end)
     b:SetScript("OnLeave", function() GameTooltip:Hide() end)

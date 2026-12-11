@@ -55,6 +55,7 @@ local DEFAULTS = {
     stockInTracker = false,
     ignored = {},
     trainerSkill = {},
+    trainerFee = {},
     favorPrice = {},
     requests = {},
     friends = {

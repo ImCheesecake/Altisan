@@ -68,7 +68,7 @@ local function ToDoBlocks(blocks, todo, gap, skills)
         for _, r in ipairs(s.rows) do
             local itemID = r.itemID
             local name = r.count ~= "" and r.count .. " " .. r.name or r.name
-            blocks:Row(nil, UI.Light(name), r.note, itemID and function()
+            blocks:Row(nil, UI.Light(name), r.note and UI.Soft(r.note), itemID and function()
                 if not UI.ItemClick(itemID) and onChain[itemID] then PickInChain("item", itemID) end
             end, nil, itemID and function(tip) tip:SetItemByID(itemID) end)
         end

@@ -81,6 +81,54 @@ local function Try(label, fn, ...)
     return label .. " → " .. (#out > 0 and table.concat(out, ", ") or "nothing")
 end
 
+local function ToolNames(recipeID)
+    local names, loading = {}, false
+    for _, tool in ipairs(ns.RecipeTools.recipes[recipeID] or {}) do
+        local itemID = ns.RecipeTools.tools[tool][1]
+        local name = C_Item.GetItemNameByID(itemID)
+        if not name then
+            loading = true
+            C_Item.RequestLoadItemDataByID(itemID)
+        end
+        names[#names + 1] = name or ("item " .. itemID)
+    end
+    table.sort(names)
+    return table.concat(names, ", "), loading
+end
+
+local function ToolCheck(Add)
+    local TOTEM = Enum.RecipeRequirementType.Totem
+    local checked, withTools, wrong, stations, unloaded = 0, 0, 0, 0, 0
+    for _, recipeID in ipairs(C_TradeSkillUI.GetAllRecipeIDs() or {}) do
+        local ok, req = pcall(C_TradeSkillUI.GetRecipeRequirements, recipeID)
+        if ok and type(req) == "table" then
+            checked = checked + 1
+            local game = {}
+            for _, r in ipairs(req) do
+                if r.type == TOTEM then game[#game + 1] = r.name or "?"
+                elseif stations < 3 then
+                    stations = stations + 1
+                    Add(("   Station: %s (%d) → %s"):format(ns.RecipeName(recipeID), recipeID, Show(r)))
+                end
+            end
+            table.sort(game)
+            local ours, loading = ToolNames(recipeID)
+            local theirs = table.concat(game, ", ")
+            if theirs ~= "" then withTools = withTools + 1 end
+            if loading then
+                unloaded = unloaded + 1
+            elseif ours ~= theirs then
+                wrong = wrong + 1
+                if wrong <= 8 then
+                    Add(("   Differs: %s (%d), the game says %q, Altisan says %q"):format(ns.RecipeName(recipeID), recipeID, theirs, ours))
+                end
+            end
+        end
+    end
+    Add(("   %d recipes checked, %d need a tool in the game, %d differ from Altisan's list."):format(checked, withTools, wrong))
+    if unloaded > 0 then Add(("   %d not compared yet: a tool's name hadn't loaded. Run /alt check again."):format(unloaded)) end
+end
+
 local function KnownAndUnknown(char)
     for _, scan in pairs(char and char.recipes or {}) do
         local known, unknown = next(scan.known or {}), next(scan.unknown or {})
@@ -206,21 +254,11 @@ function ns.RunChecks()
         or "Auctionator isn't loaded."))
 
     Add("")
-    Add("7. Crafting stations (needs a profession window open)")
+    Add("7. Tools and stations: Altisan's tool list against the game's (needs a profession window open)")
     if windowOpen and C_TradeSkillUI and C_TradeSkillUI.GetAllRecipeIDs then
-        local found, checked = 0, 0
-        for _, recipeID in ipairs(C_TradeSkillUI.GetAllRecipeIDs() or {}) do
-            if checked >= 300 or found >= 3 then break end
-            checked = checked + 1
-            local ok, req = pcall(C_TradeSkillUI.GetRecipeRequirements, recipeID)
-            if ok and type(req) == "table" and #req > 0 then
-                found = found + 1
-                Add(("   %s (%d) → %s"):format(ns.RecipeName(recipeID), recipeID, Show(req)))
-            end
-        end
-        if found == 0 then Add(("   None of %d recipes reported a requirement."):format(checked)) end
+        ToolCheck(Add)
     else
-        Add("   Open a profession window with a station recipe (a Tanning Rack one, say) and run again.")
+        Add("   Open a profession window (Engineering or Enchanting has the most tools) and run again.")
     end
 
     Add("")

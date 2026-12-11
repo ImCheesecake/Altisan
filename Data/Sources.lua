@@ -92,12 +92,26 @@ local function TrainerListed(recipeID)
     return ns.db ~= nil and ns.db.trainerSkill ~= nil and ns.db.trainerSkill[recipeID] ~= nil
 end
 
+local patternVendors = {}
+local function PatternVendors(recipeID)
+    if patternVendors[recipeID] == nil then
+        local itemID = ns.RecipeItem(recipeID)
+        local items = itemID and LibStub and LibStub("LibItemDB-1.0", true)
+        local list = {}
+        for _, row in ipairs(items and items.GetItemPlaces and items:GetItemPlaces(itemID) or {}) do
+            if row.kind == "vendor" then list[#list + 1] = { id = row.id, name = row.name } end
+        end
+        patternVendors[recipeID] = #list > 0 and { vendor = list } or false
+    end
+    return patternVendors[recipeID] or nil
+end
+
 -- The library's trainer lists come from later expansions: a recipe it lists with vendors too is
 -- only a vendor's on Forever (Spotted Yellowtail is Gikkix's), unless a trainer here listed it.
 function ns.RecipeSources(recipeID)
     local db = Library()
     local sources = db and db:GetRecipeSources(recipeID)
-    if not sources then return QuestieSources(recipeID) end
+    if not sources then return QuestieSources(recipeID) or PatternVendors(recipeID) end
     AddQuestie(sources, recipeID)
     if sources.trainer and sources.vendor and not TrainerListed(recipeID) then sources.trainer = nil end
     return sources
@@ -216,11 +230,12 @@ ns.SOURCE_KINDS = {
 }
 
 local sourceKeys = {}
-function ns.RecipeSourceKeys(recipeID)
-    if sourceKeys[recipeID] then return sourceKeys[recipeID] end
+function ns.RecipeSourceKeys(recipeID, char)
+    local id = recipeID .. (ns.Places.SideOf(char) or "")
+    if sourceKeys[id] then return sourceKeys[id] end
     local db = Library()
     local sources = ns.RecipeSources(recipeID)
-    local _, _, _, mine = ns.Places.ForRecipe(recipeID)
+    local _, _, _, mine = ns.Places.ForRecipe(recipeID, char)
     local keys, npcKinds, any = {}, { trainer = true, vendor = true, quest = true }, false
     for kind in pairs(sources or {}) do
         if npcKinds[kind] and mine[kind] then any = true end
@@ -233,7 +248,7 @@ function ns.RecipeSourceKeys(recipeID)
     end
     if keys.vendor and ns.Favor.IsRecipe(recipeID) then keys.vendor, keys.favor = nil, true end
     if keys.drop and ns.Places.DropInstances(recipeID) then keys.drop, keys.dungeon = sources.container ~= nil or nil, true end
-    if db then sourceKeys[recipeID] = keys end
+    if db then sourceKeys[id] = keys end
     return keys
 end
 
@@ -292,10 +307,10 @@ local function NoSourceLine(db, recipeID)
     return itemID and ns.UI.ItemName(itemID, ns.UI.RedrawWindow)
 end
 
-function ns.RecipeWhere(recipeID, withNames, skipNPCs)
+function ns.RecipeWhere(recipeID, withNames, skipNPCs, char)
     local db, sources = LibraryAndSources(recipeID)
     if not db then return nil end
-    local lines, hasNames = ns.Favor.Lines(recipeID) or {}, false
+    local lines, hasNames = ns.Favor.Lines(recipeID, char) or {}, false
     if sources then
         for _, kind in ipairs(KINDS) do
             local list = sources[kind.key]

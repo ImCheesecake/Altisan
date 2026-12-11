@@ -15,16 +15,16 @@ local function KindLabel(key)
     end
 end
 
-function Source.Matches(recipeID)
+function Source.Matches(recipeID, char)
     local pick = ns.view.source
-    return not pick or ns.RecipeSourceKeys(recipeID)[pick] == true
+    return not pick or ns.RecipeSourceKeys(recipeID, char)[pick] == true
 end
 
-function Source.NewTally()
+function Source.NewTally(char)
     local tally = { all = 0 }
     function tally:Count(recipeID)
         self.all = self.all + 1
-        for key in pairs(ns.RecipeSourceKeys(recipeID)) do self[key] = (self[key] or 0) + 1 end
+        for key in pairs(ns.RecipeSourceKeys(recipeID, char)) do self[key] = (self[key] or 0) + 1 end
     end
     return tally
 end

@@ -24,6 +24,7 @@ const files = {
   sources: path.join(root, 'Libs', 'LibProfessionDB', 'Data', 'Forever', '_core', 'Sources.lua'),
   lqText: ['NPCText.lua', 'HarvestNPCText.lua'].map(f => path.join(root, 'Libs', 'LibQuestDB', 'Data', 'Forever', 'enUS', f)),
   lqSpawns: ['NPCSpawns.lua', 'HarvestNPCs.lua'].map(f => path.join(root, 'Libs', 'LibQuestDB', 'Data', 'Forever', '_core', f)),
+  lqCaptured: path.join(root, 'Libs', 'LibQuestDB', 'Data', 'Forever', 'enUS', 'HarvestNPCText.lua'),
 };
 
 const L = lauxlib.luaL_newstate();

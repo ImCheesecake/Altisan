@@ -14,8 +14,8 @@ local ShortName = ns.UI.ShortName
 
 local MAX_DEPTH = 4
 
-function ns.ItemPrice(itemID)
-    local vendor = ns.Places.Vendors(itemID)
+function ns.ItemPrice(itemID, char)
+    local vendor = ns.Places.Vendors(itemID, char)
     if vendor and vendor.price then return vendor.price, "vendor" end
     local price = ns.AH.GetPrice(itemID)
     if price then return price, "ah" end
@@ -280,6 +280,13 @@ function ns.ShoppingPlan(list)
         end
         for _, step in ipairs(skillPlan.steps) do
             if step.learnFrom == "vendor" then NeedRecipeItem(skillPlan.key, step.recipeID) end
+            for _, tool in ipairs(step.tools or {}) do
+                if not tool.where and not tool.maker then
+                    buyByItem[tool.itemID] = (buyByItem[tool.itemID] or 0) + 1
+                    buyFor[tool.itemID] = buyFor[tool.itemID] or {}
+                    buyFor[tool.itemID][skillPlan.key] = true
+                end
+            end
         end
         table.insert(plan.crafts, 1, { planIndex = p.index, skillPlan = skillPlan, icon = prof and prof.icon,
                                     name = ("%s to %d, %s"):format(skillPlan.name, skillPlan.target,

@@ -1,12 +1,12 @@
 -- ItemUses.lua: which recipes use an item as a material and which recipe an item teaches
--- (LibProfessionDB plus our own scans), and who on the account uses it.
+-- (LibProfessionDB plus our own scans), who on the account uses it, and which items are tools.
 
 local _, ns = ...
 
 local Uses = {}
 ns.ItemUses = Uses
 
-local uses, teaches
+local uses, teaches, tools
 
 local function Add(index, itemID, recipeID, prof, seen)
     local key = itemID .. ":" .. recipeID
@@ -17,7 +17,10 @@ local function Add(index, itemID, recipeID, prof, seen)
 end
 
 local function BuildIndex()
-    uses, teaches = {}, {}
+    uses, teaches, tools = {}, {}, {}
+    for _, items in ipairs(ns.RecipeTools.tools) do
+        for _, itemID in ipairs(items) do tools[itemID] = true end
+    end
     local seen, seenTeach = {}, {}
     local db = ns.ProfessionDB()
     if db then
@@ -41,7 +44,7 @@ end
 
 function Uses.IsCraftingItem(itemID)
     if not uses then BuildIndex() end
-    return uses[itemID] ~= nil or teaches[itemID] ~= nil
+    return uses[itemID] ~= nil or teaches[itemID] ~= nil or tools[itemID] ~= nil
 end
 
 function Uses.Materials()

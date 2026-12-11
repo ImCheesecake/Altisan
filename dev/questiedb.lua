@@ -58,11 +58,12 @@ Run("npcTrace"); Merge(npcs, "ForeverNpcTraces")
 Run("itemGen"); Merge(items, "ForeverBaseItem")
 Run("itemTrace"); Merge(items, "ForeverItemTraces")
 
-local recipeItem, sourced, lqNamed, lqPlaced = {}, {}, {}, {}
+local recipeItem, sourced, lqNamed, lqPlaced, lqCaptured = {}, {}, {}, {}, {}
 for spell, item in SRC.recipeItems:gmatch("%[(%d+)%]=(%d+)") do recipeItem[tonumber(spell)] = tonumber(item) end
 for spell in SRC.sources:gmatch("\n%[(%d+)%]=") do sourced[tonumber(spell)] = true end
 for id in SRC.lqText:gmatch('\n%[(%d+)%]="') do lqNamed[tonumber(id)] = true end
 for id in SRC.lqSpawns:gmatch('\n%[(%d+)%]="') do lqPlaced[tonumber(id)] = true end
+for id in SRC.lqCaptured:gmatch('\n%[(%d+)%]="') do lqCaptured[tonumber(id)] = true end
 
 local function Sorted(list)
     local out = {}
@@ -129,7 +130,8 @@ end
 local npcRows, npcCount = {}, 0
 for id in pairs(needed) do
     local npc = npcs[id]
-    local missing = not lqNamed[id] or not lqPlaced[id]
+    -- The capture's side is what an Alliance character saw: a vendor both factions use reads "A".
+    local missing = not lqNamed[id] or not lqPlaced[id] or lqCaptured[id]
     if npc and npc.name and missing then
         npcRows[id] = { npc.name, npc.subName or false, npc.friendlyToFaction or false, Spawns(npc) }
         npcCount = npcCount + 1
@@ -151,7 +153,7 @@ end
 local out = {}
 local function Add(line) out[#out + 1] = line end
 Add("-- QuestieDBForever: where to get Forever's own recipes that LibProfessionDB has no source for, which")
-Add("-- vendors sell an item, and the NPCs they name that LibQuestDB lacks. From QuestieDB's GPLv3 Forever layers (the generated")
+Add("-- vendors sell an item, and the NPCs they name that LibQuestDB lacks or knows only from its capture. From QuestieDB's GPLv3 Forever layers (the generated")
 Add("-- delta-base and the player traces), commit " .. COMMIT .. ". Written by Altisan's dev/questiedb.js.")
 Add("")
 Add("local _, ns = ...")

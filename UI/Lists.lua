@@ -181,8 +181,9 @@ function UI.Blocks()
     function blocks:Fact(label, text, gap)
         self[#self + 1] = { fact = UI.ColorText(UI.TEXT.muted, label), right = text, gap = gap or 8 }
     end
-    function blocks:Row(count, name, range, onClick, tint, tip)
-        self[#self + 1] = { row = name, count = count, range = range, onClick = onClick, tint = tint, tip = tip, gap = 2 }
+    function blocks:Row(count, name, range, onClick, tint, tip, under)
+        self[#self + 1] = { row = name, count = count, range = range, onClick = onClick, tint = tint, tip = tip, under = under,
+                            gap = 2 }
     end
     function blocks:Bar(value, max, tick, left, right)
         self[#self + 1] = { bar = value, max = max, tick = tick, left = left, right = right, gap = 6 }
@@ -191,6 +192,9 @@ function UI.Blocks()
         self[#self + 1] = { line = left, right = right, onClick = onClick, selected = selected }
     end
     function blocks:Buttons(buttons, gap) self[#self + 1] = { buttons = buttons, gap = gap } end
+    function blocks:Removable(text, onRemove, tip, gap)
+        self[#self + 1] = { removable = text, onRemove = onRemove, tip = tip, gap = gap }
+    end
     function blocks:Fold(title, right, open, onClick)
         self[#self + 1] = { fold = title, right = right, open = open, onClick = onClick, gap = 0 }
     end
@@ -226,10 +230,18 @@ function UI.ButtonTip(button, tip)
     button:SetScript("OnLeave", tip and function() GameTooltip:Hide() end or nil)
 end
 
+local REMOVE_SIZE = 18
+local function RemoveButton(parent)
+    local b
+    b = UI.SquareButton(parent, "×", function() if b.tip then return b.tip() end end, REMOVE_SIZE)
+    return b
+end
+
 function UI.BlockPane(parent, width, onMorePlaces, solid)
     local pane = UI.ScrollPane(parent, width, solid)
     local c = pane.content
-    local p = { texts = {}, rights = {}, pairs = {}, mids = {}, hits = {}, lines = {}, rows = {}, bars = {}, buttons = {}, folds = {} }
+    local p = { texts = {}, rights = {}, pairs = {}, mids = {}, hits = {}, lines = {}, rows = {}, bars = {}, buttons = {}, folds = {},
+                removes = {} }
     p.places = UI.PlaceLines(c, onMorePlaces)
     p.track = UI.TrackButtons(c)
     p.stepper = UI.Stepper(c, function(s, delta) s.onChange(delta) end)
@@ -245,7 +257,7 @@ function UI.BlockPane(parent, width, onMorePlaces, solid)
     function pane:SetBlocks(blocks, keepScroll)
         local w = self.width
         -- pairs, not ipairs: p.rights has gaps.
-        for _, list in ipairs({ p.texts, p.rights, p.pairs, p.mids, p.hits, p.lines, p.rows, p.bars, p.buttons, p.folds }) do
+        for _, list in ipairs({ p.texts, p.rights, p.pairs, p.mids, p.hits, p.lines, p.rows, p.bars, p.buttons, p.folds, p.removes }) do
             for _, region in pairs(list) do region:Hide() end
         end
         p.places:Hide()
@@ -253,7 +265,7 @@ function UI.BlockPane(parent, width, onMorePlaces, solid)
         p.stepper:Hide()
         p.stepNote:Hide()
         local y, texts, pairCount, lines, buttons = 0, 0, 0, 0, 0
-        local used = { rows = 0, bars = 0, folds = 0 }
+        local used = { rows = 0, bars = 0, folds = 0, removes = 0 }
         local factWidth, midWidth, endWidth, mids = 0, 0, 0, 0
         for _, b in ipairs(blocks) do
             if b.fact then factWidth = math.max(factWidth, UI.TextWidth(b.fact, "GameFontHighlightSmall")) end
@@ -268,6 +280,15 @@ function UI.BlockPane(parent, width, onMorePlaces, solid)
             p.pairs[2 * pairCount - 1], p.pairs[2 * pairCount] = left, right
             return left, right
         end
+        local function TextAt(font, text)
+            texts = texts + 1
+            local t = p.texts[texts] or UI.Text(c)
+            p.texts[texts] = t
+            t:SetFontObject(font or "GameFontHighlightSmall")
+            t:SetSpacing(3)
+            t:SetText(text)
+            return t
+        end
         local function Region(list, make)
             used[list] = used[list] + 1
             local r = p[list][used[list]] or make(c)
@@ -277,12 +298,7 @@ function UI.BlockPane(parent, width, onMorePlaces, solid)
         for i, b in ipairs(blocks) do
             if i > 1 then y = y - (b.gap or 6) end
             if b.text then
-                texts = texts + 1
-                local t = p.texts[texts] or UI.Text(c)
-                p.texts[texts] = t
-                t:SetFontObject(b.font or "GameFontHighlightSmall")
-                t:SetSpacing(3)
-                t:SetText(b.text)
+                local t = TextAt(b.font, b.text)
                 local room = w - (b.keep or 0)
                 if b.right then
                     local r = p.rights[texts] or UI.Text(c)
@@ -298,6 +314,16 @@ function UI.BlockPane(parent, width, onMorePlaces, solid)
                 t:SetWidth(room)
                 PutAt(t, 0, y)
                 y = y - t:GetStringHeight()
+            elseif b.removable then
+                local t = TextAt(nil, b.removable)
+                t:SetWidth(w - REMOVE_SIZE - 8)
+                local x = Region("removes", RemoveButton)
+                x:SetScript("OnClick", b.onRemove)
+                x.tip = b.tip
+                local height = math.max(t:GetStringHeight(), REMOVE_SIZE)
+                PutAt(t, 0, y - math.floor((height - t:GetStringHeight()) / 2))
+                PutAt(x, w - REMOVE_SIZE, y - math.floor((height - REMOVE_SIZE) / 2))
+                y = y - height
             elseif b.fact then
                 local left, right = PairRegions()
                 left:SetText(b.fact)

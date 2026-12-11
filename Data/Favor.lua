@@ -48,10 +48,10 @@ function Favor.ItemPrice(itemID)
     end
 end
 
-local function Quartermaster(recipeID)
+local function Quartermaster(recipeID, char)
     for _, entry in ipairs(ns.RecipeSources(recipeID).vendor) do
         local npc = ns.Places.NPC(entry.id)
-        if npc and ns.Places.OnMySide(npc.friendlyToFaction) then return npc.name end
+        if npc and ns.Places.OnMySide(npc.friendlyToFaction, char) then return npc.name end
     end
 end
 
@@ -60,13 +60,13 @@ function Favor.CostText(itemID, count)
     return price and ("%d %s"):format(price * (count or 1), Favor.NAME) or Favor.NAME
 end
 
-function Favor.Lines(recipeID)
+function Favor.Lines(recipeID, char)
     if not Favor.IsRecipe(recipeID) then return nil end
     local itemID = ns.RecipeItem(recipeID)
     if itemID and Favor.ItemPrice(itemID) then
         return { ("Costs %s, not gold."):format(Favor.CostText(itemID)) }
     end
-    local who = Quartermaster(recipeID)
+    local who = Quartermaster(recipeID, char)
     return { ("Costs %s, not gold."):format(Favor.NAME),
              ns.UI.Soft(("The price shows here after you talk to %s once."):format(who or "the quartermaster")) }
 end

@@ -76,6 +76,7 @@ function ShowRecipeTooltip(row)
     if data and data.planStep then
         ns.UI.RowTooltip(row)
         ns.UI.TipLine(GameTooltip, ns.SkillPlan.StepLine(data.plan, data.step, data.name), "white", true)
+        ns.UI.TipLine(GameTooltip, ns.SkillPlan.LevelsLine(data.step), "light")
         ns.UI.TipLine(GameTooltip, "Click to see this step in full.", "light")
         GameTooltip:Show()
         return
@@ -111,8 +112,8 @@ function ShowRecipeTooltip(row)
     local shiftForMore = false
     if not data.learned then
         local withNames = IsShiftKeyDown()
-        local places, total, only = ns.Places.Kept(placesFor, data.recipeID)
-        local lines, hasNames = ns.RecipeWhere(data.recipeID, withNames, #places > 0 or only ~= nil)
+        local places, total, only = ns.Places.Kept(placesFor, data.recipeID, currentChar)
+        local lines, hasNames = ns.RecipeWhere(data.recipeID, withNames, #places > 0 or only ~= nil, currentChar)
         local requirement = ns.RecipeRequirement(data.recipeID, recipe.skillLine, prof and prof.name, withNames)
         if #places > 0 or only or lines or recipe.source or requirement then
             GameTooltip:AddLine(" ")
@@ -216,14 +217,20 @@ end
 
 local viewWidth = 600
 local function ListWidth() return viewWidth - PANE_WIDTH - PANE_GAP end
-local function RightWidth(data) return data.statText and STATS_WIDTH or ACTION_WIDTH end
+local function RightWidth(data)
+    if data.planStep then
+        local range = select(2, ns.SkillPlan.RowParts(data.step))
+        return math.max(ACTION_WIDTH, math.ceil(ns.UI.TextWidth(range, "GameFontHighlightSmall")))
+    end
+    return data.statText and STATS_WIDTH or ACTION_WIDTH
+end
 local function NameWidth(data)
     local listWidth = ListWidth() - 14
     return listWidth - ICON_ROOM - RightWidth(data) - 16 - (data.depth or 0) * 14
 end
 
 local function RightText(data)
-    if data.planStep then return ns.UI.Soft(("%d to %d"):format(data.step.from, data.step.to)) end
+    if data.planStep then return (select(2, ns.SkillPlan.RowParts(data.step))) end
     if data.statText then return data.statText end
     if data.state == "canlearn" then
         return ns.UI.ColorText(data.wouldBe and ns.DIFFICULTY[data.wouldBe].color or ns.UI.TEXT.body, "learn")
@@ -375,11 +382,11 @@ local function RecipeBlocks(data, prof)
             .. (wouldBe and ("\nOnce learned: " .. ns.UI.ColorText(wouldBe.color, wouldBe.text)) or ""), 10)
 
         blocks:Heading("Where to learn it")
-        local places, total, only = ns.Places.Kept(placesFor, recipeID)
+        local places, total, only = ns.Places.Kept(placesFor, recipeID, currentChar)
         if #places > 0 then blocks[#blocks + 1] = { places = places, total = total, expanded = ns.view.allPlaces == recipeID, gap = 4 } end
         local lines = {}
         if #places == 0 and only then lines[#lines + 1] = Soft(ns.Places.OnlyText(recipeID, only)) end
-        for _, line in ipairs(ns.RecipeWhere(recipeID, true, #places > 0 or only ~= nil) or {}) do lines[#lines + 1] = line end
+        for _, line in ipairs(ns.RecipeWhere(recipeID, true, #places > 0 or only ~= nil, currentChar) or {}) do lines[#lines + 1] = line end
         if #lines == 0 and #places == 0 then lines[1] = recipe.source or Soft("Not in the addon's data yet.") end
         if #lines > 0 then blocks:Text(table.concat(lines, "\n"), 4) end
     end
@@ -442,7 +449,7 @@ local function StepBlocks(prof)
     local plan = n and ns.db.window.plan and ns.SkillPlan.Cached(listed, currentKey, prof.skillLine)
     for i, step in ipairs(plan and plan.steps or {}) do
         if i == n then
-            local places = step.learn and { ns.Places.Kept(placesFor, step.recipeID) }
+            local places = step.learn and { ns.Places.Kept(placesFor, step.recipeID, currentChar) }
             if places then places[3] = ns.view.allPlaces == n end
             local blocks = ns.UI.Blocks()
             ns.UI.StepViewBlocks(blocks, plan, i, { onBack = function() View.OpenStep(nil) end, places = places,
@@ -831,7 +838,7 @@ function View.RefreshList()
     local present, statCounts, shownCount = {}, {}, 0
     local tally = SlotFilter.NewTally()
     local SourceFilter = ns.SourceFilter
-    local sources = SourceFilter.NewTally()
+    local sources = SourceFilter.NewTally(currentChar)
     local counts = { use = 0, all = 0, learned = 0, canlearn = 0, needskill = 0 }
     local summary = { ready = {}, needMaterials = 0, learnable = {} }
     local open, picked = ns.view.openRecipe, nil
@@ -891,7 +898,7 @@ function View.RefreshList()
                     local slot, armor = SlotFilter.Info(itemID)
                     tally:See(slot, armor)
                     if recipe and passesFilter then sources:Count(recipeID) end
-                    local passesOthers = recipe and passesFilter and passesSearch and SourceFilter.Matches(recipeID)
+                    local passesOthers = recipe and passesFilter and passesSearch and SourceFilter.Matches(recipeID, currentChar)
                         and StatFilter.Matches(itemStats)
                     if passesOthers then tally:Count(slot, armor) end
                     if (passesOthers and SlotFilter.Matches(slot, armor)) or recipeID == open then

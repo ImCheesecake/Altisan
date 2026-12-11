@@ -3,7 +3,7 @@
 ## Notes: Your crafters across all your characters, in one window.
 ## Author: ImCheesecak3
 ## X-License: GPL-3.0
-## Version: 0.18.0
+## Version: 0.19.0
 ## IconTexture: Interface\AddOns\Altisan\Media\Icon
 ## SavedVariables: AltisanDB
 ## OptionalDeps: Auctionator, ForeverCore
@@ -23,6 +23,7 @@ Libs\LibQuestDB\LibQuestDB.xml
 Libs\LibItemDB\LibItemDB.xml
 Libs\QuestieDBForever\QuestieDBForever.lua
 Libs\GatherLiteNodes\GatherLiteNodes.lua
+Libs\ForeverDBZones\Zones.lua
 
 Core\Core.lua
 # The shared quest tracker column (after Core.lua: it reads ns.L and ns.TrackerHostSettings).
@@ -37,6 +38,7 @@ Data\Sources.lua
 Data\Trainers.lua
 Data\Favor.lua
 Data\VendorStacks.lua
+Data\RecipeTools.lua
 Data\Places.lua
 Data\Legacy.lua
 Data\ItemUses.lua
@@ -71,6 +73,8 @@ Data\AuctionHouse.lua
 Data\Tracking.lua
 Data\ShoppingPlan.lua
 Data\SupplyChain.lua
+Data\PlanReach.lua
+Data\PlanPrices.lua
 Data\SkillPlan.lua
 Data\SkillPlanText.lua
 Pages\ShoppingChain.lua

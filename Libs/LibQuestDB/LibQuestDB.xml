@@ -1,5 +1,5 @@
 <Ui xmlns="http://www.blizzard.com/wow/ui/">
-<!-- LibQuestDB v0.2.0 (MIT, by Pimptasty), cut down: who an NPC is, its faction and where it
+<!-- LibQuestDB v0.2.3 (MIT, by Pimptasty), cut down: who an NPC is, its faction and where it
      stands, and who gives a quest, in the order its QuestDB_Camelot.toc loads them. HarvestNPCs
      (Forever's own NPCs, from an in-game capture) must load after NPCSpawns, and HarvestNPCText
      after NPCText. Quest text, rewards, objects, routes, the walk map and QuestieSource.lua are
