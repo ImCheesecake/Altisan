@@ -1,5 +1,5 @@
--- Favor.lua: recipes bought with Merchant's Favor at the profession quartermasters, and their prices,
--- saved for the account (favorPrice[itemID] = cost) when a player opens a quartermaster's shop.
+-- Favor.lua: recipes bought with Merchant's Favor at the profession quartermasters, and their prices:
+-- what a quartermaster's shop showed, else the library's.
 
 local _, ns = ...
 
@@ -7,6 +7,7 @@ local Favor = {}
 ns.Favor = Favor
 
 local CURRENCY = 3402
+Favor.CURRENCY = CURRENCY
 Favor.NAME = ns.FAVOR_NAME
 
 -- The game says which NPCs sell for Favor only in their shop, so the quartermasters are listed by
@@ -38,7 +39,8 @@ end
 
 -- The library's price is the Alliance quartermasters' on both sides.
 function Favor.ItemPrice(itemID)
-    if ns.db.favorPrice[itemID] then return ns.db.favorPrice[itemID] end
+    local seen = ns.Merchant.Currency(itemID, CURRENCY)
+    if seen then return seen end
     for _, use in ipairs(ns.ItemUses.Teaches(itemID) or {}) do
         for _, entry in ipairs((ns.RecipeSources(use.recipe) or {}).vendor or {}) do
             for _, part in ipairs(entry.cost or {}) do
@@ -69,22 +71,4 @@ function Favor.Lines(recipeID, char)
     local who = Quartermaster(recipeID, char)
     return { ("Costs %s, not gold."):format(Favor.NAME),
              ns.UI.Soft(("The price shows here after you talk to %s once."):format(who or "the quartermaster")) }
-end
-
-function Favor.ReadMerchant()
-    if not (GetMerchantNumItems and GetMerchantItemID and GetMerchantItemCostInfo and GetMerchantItemCostItem
-            and C_CurrencyInfo and C_CurrencyInfo.GetCurrencyIDFromLink) then return end
-    local changed = false
-    for i = 1, GetMerchantNumItems() do
-        local itemID = GetMerchantItemID(i)
-        for c = 1, itemID and GetMerchantItemCostInfo(i) or 0 do
-            local _, value, link = GetMerchantItemCostItem(i, c)
-            if link and value and C_CurrencyInfo.GetCurrencyIDFromLink(link) == CURRENCY
-               and ns.db.favorPrice[itemID] ~= value then
-                ns.db.favorPrice[itemID] = value
-                changed = true
-            end
-        end
-    end
-    if changed then ns.RefreshWindow() end
 end

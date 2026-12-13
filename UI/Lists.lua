@@ -4,13 +4,17 @@
 local _, ns = ...
 local UI = ns.UI
 
+UI.WHEEL_STEP = 30
+
 -- Rows are reused: init(row, data) sets everything, every time. Never put a gap in the extent
 -- (use spacing): while resizing, rows are re-laid by their real height and every row below shifts.
-function UI.ScrollList(parent, extent, init, spacing)
+function UI.ScrollList(parent, extent, init, spacing, wheelStep)
     local list = { init = init }
     list.bar = CreateFrame("EventFrame", nil, parent, "MinimalScrollBar")
     list.box = CreateFrame("Frame", nil, parent, "WowScrollBoxList")
     local view = CreateScrollBoxListLinearView(0, 0, 0, 0, spacing or 0)
+    -- Blizzard steps the wheel by the first row's height: a list of one tall row jumps to its end.
+    if wheelStep then view:SetPanExtent(wheelStep) end
     view:SetElementExtentCalculator(function(_, data) return extent(data) end)
     view:SetElementInitializer("Button", function(row, data)
         init(row, data)
@@ -153,7 +157,7 @@ function UI.ScrollPane(parent, width, solid, bare)
         pane.content:ClearAllPoints()
         pane.content:SetPoint("TOPLEFT", PANE_PAD, -PANE_PAD)
         pane.content:Show()
-    end)
+    end, nil, UI.WHEEL_STEP)
     UI.PlaceList(pane.list, -PANE_INSET, PANE_INSET, 4)
     function pane:Fit(height, keepScroll)
         self.content:SetHeight(math.max(height, 1))
@@ -191,7 +195,7 @@ function UI.Blocks()
     function blocks:Line(left, right, onClick, selected)
         self[#self + 1] = { line = left, right = right, onClick = onClick, selected = selected }
     end
-    function blocks:Buttons(buttons, gap) self[#self + 1] = { buttons = buttons, gap = gap } end
+    function blocks:Buttons(buttons, gap, note) self[#self + 1] = { buttons = buttons, gap = gap, note = note } end
     function blocks:Removable(text, onRemove, tip, gap)
         self[#self + 1] = { removable = text, onRemove = onRemove, tip = tip, gap = gap }
     end
@@ -426,6 +430,19 @@ function UI.BlockPane(parent, width, onMorePlaces, solid)
                     if x > 0 and x + button:GetWidth() > w then x, y = 0, y - 26 end
                     PutAt(button, x, y)
                     x = x + button:GetWidth() + 6
+                end
+                if b.note then
+                    local t = TextAt(nil, b.note)
+                    t:SetWidth(0)
+                    local noteWidth = t:GetStringWidth()
+                    if x + noteWidth <= w then
+                        PutAt(t, w - noteWidth, y - math.floor((20 - t:GetStringHeight()) / 2))
+                    else
+                        y = y - 24
+                        t:SetWidth(w)
+                        PutAt(t, 0, y)
+                        y = y - t:GetStringHeight() + 20
+                    end
                 end
                 y = y - 20
             elseif b.stepper then

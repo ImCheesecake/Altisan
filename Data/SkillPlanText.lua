@@ -116,11 +116,15 @@ end
 
 function Plan.NextRank(plan)
     local from = (ns.RANK_LEARNED_FROM[plan.skillLine] or {})[plan.target + 75] or "trainer"
-    if from == "quest" then return { from = from, places = ns.Places.ForSkillQuests(plan.skillLine, plan.target, plan.char) } end
+    local at = ns.RankSkill(plan.skillLine, plan.target)
+    if from == "quest" then return { from = from, at = at, places = ns.Places.ForSkillQuests(plan.skillLine, plan.target, plan.char) } end
     local book = from == "book" and ns.RankBook(plan.skillLine)
-    if not book then return { from = from, places = {} } end
+    if not book then
+        return { from = from, at = at,
+                 places = ns.Places.ForTrainers((ns.RANK_TRAINERS[plan.skillLine] or {})[plan.target + 75], plan.char) }
+    end
     local vendor = ns.Places.Vendors(book, plan.char)
-    return { from = from, book = book, price = vendor and vendor.price, places = vendor and vendor.places or {} }
+    return { from = from, at = at, book = book, price = vendor and vendor.price, places = vendor and vendor.places or {} }
 end
 
 function Plan.LearnSource(step) return step.learnFrom == "vendor" and "from a vendor" or "from a trainer" end
@@ -304,8 +308,15 @@ function Plan.NoPriceLine(plan)
     return ("No price yet for some materials: no vendor sells them, so the plan counts %s each."):format(flat)
 end
 
-function Plan.LearnFeeNote(plan, step)
-    return Plan.FeeWords(step.learnFrom, ns.PlanReach.LearnCost(step.recipeID, step.learnFrom, plan.char))
+function Plan.LearnCells(plan, step)
+    local fee, known = ns.PlanReach.LearnCost(step.recipeID, step.learnFrom, plan.char)
+    local from = step.learnFrom == "vendor" and "vendor" or "trainer"
+    if fee > 0 then
+        from = UI.Soft(from .. ", " .. UI.Money(fee))
+    else
+        from = UI.Soft(from) .. (known and "" or UI.ColorText(UI.TEXT.muted, ", " .. NO_PRICE))
+    end
+    return from, UI.Soft(step.learn == "now" and "now" or ("at %d"):format(step.learn))
 end
 
 local function LearnToMakeWords(m)
@@ -390,6 +401,29 @@ function Plan.Size(plan)
         if not seen[s.recipeID] then seen[s.recipeID], recipes = true, recipes + 1 end
     end
     return ("%s, %s"):format(UI.Count(recipes, "recipe", "recipes"), UI.Count(plan.crafts, "craft", "crafts"))
+end
+
+function Plan.AfterLine(later)
+    return ("needs %s %s"):format(later.rank, later.name)
+end
+
+function Plan.RankWhen(plan)
+    local skill, level = ns.RankSkill(plan.skillLine, plan.target)
+    if not skill then return "Next rank" end
+    local low = level and (plan.char and plan.char.level or 0) < level
+    if plan.skill >= skill then return low and ("From level %d"):format(level) or "Now" end
+    return low and ("From %d, level %d"):format(skill, level) or ("From %d"):format(skill)
+end
+
+function Plan.EstimateLabel(later) return ("Estimate: plan to %d"):format(later.target) end
+
+function Plan.EstimateLine(later)
+    return ("An estimate, from what you'd have left at %d and today's prices."):format(later.skill)
+end
+
+function Plan.ListTitle(plan)
+    if #plan.steps == 0 then return ("%s %d of %d"):format(plan.name, plan.skill, plan.target) end
+    return ("Plan to %d: %s"):format(plan.target, Plan.Size(plan))
 end
 
 function Plan.RemadeLine(plan)

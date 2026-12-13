@@ -55,11 +55,7 @@ function ns.ShoppingPlan(list)
         return tally[key]
     end
 
-    local function Copy(t)
-        local out = {}
-        for k, v in pairs(t or {}) do out[k] = v end
-        return out
-    end
+    local Copy = ns.Copy
     local stock = {}
     for _, entry in ipairs(list) do
         stock[entry.key] = {}

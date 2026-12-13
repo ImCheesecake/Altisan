@@ -18,7 +18,7 @@ local ICON_ROOM = 30
 local ACTION_WIDTH, STATS_WIDTH = 64, 150
 local PORTRAIT_SIZE = 48
 local PAGE = ns.UI.PAGE
-local PANE_WIDTH, PANE_GAP = PAGE.paneWidth, PAGE.paneGap
+local PANE_WIDTH, PANE_GAP = PAGE.widePaneWidth, PAGE.paneGap
 local TABS_TOP = ns.UI.Below(PAGE.top, PORTRAIT_SIZE)
 
 local LEARNED = { icon = 1 }
@@ -183,7 +183,7 @@ local function RecipeMenu(row)
 end
 
 function View.Pick(recipeID, reveal)
-    ns.view.openRecipe, ns.view.allPlaces, ns.view.planStep = recipeID, nil, nil
+    ns.view.openRecipe, ns.view.allPlaces, ns.view.planStep, ns.view.planLater = recipeID, nil, nil, nil
     placesFor = {}
     panel.reveal = reveal and recipeID or nil
     View.RefreshList()
@@ -196,7 +196,9 @@ local function OnRowClick(row, button)
         if data.recipeID and not data.planStep then RecipeMenu(row) end
         return
     end
-    if data.header then
+    if data.laterRank then
+        View.FoldLater(data.laterRank, data.collapsed)
+    elseif data.header then
         local closed = ns.db.collapsed[data.skillLine] or {}
         ns.db.collapsed[data.skillLine] = closed
         closed[data.key] = not closed[data.key] or nil
@@ -206,7 +208,7 @@ local function OnRowClick(row, button)
         ns.view.showAll[data.key] = not ns.view.showAll[data.key] or nil
         View.RefreshList()
     elseif data.planStep and not IsShiftKeyDown() then
-        View.OpenStep(ns.view.planStep ~= data.planStep and data.planStep or nil)
+        View.OpenStep(not data.opened and data.planStep or nil, data.later)
     elseif data.recipeID and IsShiftKeyDown() then
 -- A recipe's ID is its spell ID, so the spell link works.
         ns.UI.InsertLink(C_Spell and C_Spell.GetSpellLink and C_Spell.GetSpellLink(data.recipeID))
@@ -242,6 +244,14 @@ local function RightText(data)
     return ""
 end
 
+local function HeadExtra(data)
+    if not data.note then return 0 end
+    return ns.UI.FoldNoteExtra({ title = data.header, note = data.note, count = data.count }, ListWidth() - 14)
+end
+local function HintHeight(data)
+    return math.ceil(ns.UI.TextHeight(data.hint, ListWidth() - 14 - 12, "GameFontHighlight") + 6)
+end
+
 -- Row frames are reused for every kind of row, so every call sets or hides every part.
 local function InitRow(row, data)
     local UI = ns.UI
@@ -255,8 +265,6 @@ local function InitRow(row, data)
         row.tracked = UI.TrackedFill(row)
         row.picked = UI.RoundedBox(row, 6)
         row.picked:SetFill(UI.C.selected)
-        row.opened = UI.RoundedBox(row, 6)
-        row.opened:SetFill(UI.C.hover)
 
         row.icon = row:CreateTexture(nil, "ARTWORK")
         row.icon:SetSize(16, 16)
@@ -291,17 +299,16 @@ local function InitRow(row, data)
     row.fold:SetShown(data.header ~= nil)
     row.more:SetShown(data.more ~= nil)
     row.tracked:SetShown(isRecipe and not data.planStep and ns.Tracking.IsTracked(data.recipeID, currentKey))
-    row.picked:SetShown(isRecipe and (data.recipeID == ns.view.openRecipe or data.planStep == 1))
-    row.opened:SetShown(data.opened == true and data.planStep ~= 1)
+    row.picked:SetShown(isRecipe and (data.opened == true or not data.planStep and data.recipeID == ns.view.openRecipe))
     row.icon:SetShown(isRecipe)
-    row.text:SetShown(isRecipe)
+    row.text:SetShown(isRecipe or data.hint ~= nil)
     row.require:SetShown(isRecipe)
-    row.hover:SetShown(not data.more)
+    row.hover:SetShown(not (data.more or data.hint))
     row.hover:ClearAllPoints()
     if data.header then
         row.hover:SetPoint("BOTTOMLEFT", 0, 4)
         row.hover:SetPoint("BOTTOMRIGHT", 0, 4)
-        row.hover:SetHeight(HEADER_HEIGHT - 4)
+        row.hover:SetHeight(HEADER_HEIGHT - 4 + HeadExtra(data))
     else
         row.hover:SetAllPoints()
     end
@@ -309,9 +316,17 @@ local function InitRow(row, data)
     local indent = (data.depth or 0) * 14
     if data.header then
 -- Same height as its extent in the list, or rows under it shift during a resize.
-        row:SetHeight(ns.UI.HeadingExtent(data.first))
-        row.fold:Set({ x = 4 + indent, title = data.header, open = not data.collapsed, line = true,
-                       count = ("%d / %d"):format(data.learned, data.total) })
+        row:SetHeight(ns.UI.HeadingExtent(data.first) + HeadExtra(data))
+        row.fold:Set({ x = 4 + indent, title = data.header, open = not data.collapsed, line = true, note = data.note,
+                       width = data.note and ListWidth() - 14 or nil,
+                       count = data.count or ("%d / %d"):format(data.learned, data.total) })
+        return
+    elseif data.hint then
+        row:SetHeight(HintHeight(data))
+        row.text:ClearAllPoints()
+        row.text:SetPoint("TOPLEFT", 6, -3)
+        row.text:SetWidth(ListWidth() - 14 - 12)
+        row.text:SetText(UI.ColorText(UI.TEXT.muted, data.hint))
         return
     elseif data.more then
         row:SetHeight(MORE_HEIGHT)
@@ -320,6 +335,8 @@ local function InitRow(row, data)
     end
 
     row:SetHeight(data.height or ROW_HEIGHT)
+    row.text:ClearAllPoints()
+    row.text:SetPoint("LEFT", row.icon, "RIGHT", 8, 0)
     row.icon:SetPoint("LEFT", 6 + indent, 0)
     local recipe = ns.db.recipes[data.recipeID] or {}
     row.icon:SetTexture(recipe.icon or ns.UI.NO_ICON)
@@ -331,7 +348,10 @@ local function InitRow(row, data)
     row.require:SetWidth(RightWidth(data))
     row.require:SetTextColor(unpack(ns.UI.Hex(data.statText and ns.UI.TEXT.stat or ns.UI.TEXT.body)))
     row.require:SetText(RightText(data))
-    if data.planStep then row.text:SetText(("%d × %s"):format(data.step.make, UI.Light(data.name))) end
+    if data.planStep then
+        local shade = data.later and UI.Soft or UI.Light
+        row.text:SetText(shade(("%d × %s"):format(data.step.make, data.name)))
+    end
 end
 
 local listed = {}
@@ -447,6 +467,7 @@ local SHOWN_IN_PANE = 3
 local function StepBlocks(prof)
     local n = ns.view.planStep
     local plan = n and ns.db.window.plan and ns.SkillPlan.Cached(listed, currentKey, prof.skillLine)
+    if plan and ns.view.planLater then plan = ns.SkillPlan.Later(listed, plan)[ns.view.planLater] end
     for i, step in ipairs(plan and plan.steps or {}) do
         if i == n then
             local places = step.learn and { ns.Places.Kept(placesFor, step.recipeID, currentChar) }
@@ -457,17 +478,38 @@ local function StepBlocks(prof)
             return blocks
         end
     end
-    ns.view.planStep = nil
+    ns.view.planStep, ns.view.planLater = nil, nil
 end
 
-function View.OpenStep(n)
-    ns.view.openRecipe, ns.view.allPlaces, ns.view.planStep = nil, nil, n
+function View.OpenStep(n, later)
+    ns.view.openRecipe, ns.view.allPlaces, ns.view.planStep, ns.view.planLater = nil, nil, n, n and later or nil
     View.RefreshList()
 end
 
 function View.ShowPlan(on)
     ns.view.plan = on and { key = currentKey, line = ns.view.profession } or nil
-    ns.view.openRecipe, ns.view.planStep, ns.view.allPlaces = nil, nil, nil
+    ns.view.openRecipe, ns.view.planStep, ns.view.planLater, ns.view.allPlaces = nil, nil, nil, nil
+    View.RefreshList()
+end
+
+local function LaterState()
+    local of = currentKey .. ":" .. tostring(ns.view.profession)
+    if not (ns.view.laterOpen and ns.view.laterOpen.of == of) then ns.view.laterOpen = { of = of } end
+    return ns.view.laterOpen
+end
+
+local function LaterOpen(plan, i)
+    local open = LaterState()[plan.later[i].target]
+    if open == nil then return plan.reason == "cap" and i == 1 end
+    return open
+end
+
+function View.FoldLater(target, open)
+    LaterState()[target] = open
+    local prof = ProfessionByLine(currentChar, ns.view.profession)
+    local plan = prof and ns.view.planLater and ns.SkillPlan.Cached(listed, currentKey, prof.skillLine)
+    local shown = plan and ns.SkillPlan.Later(listed, plan)[ns.view.planLater]
+    if not open and shown and shown.target == target then ns.view.planStep, ns.view.planLater = nil, nil end
     View.RefreshList()
 end
 
@@ -483,15 +525,28 @@ local function OpenPlan(prof)
         return nil
     end
     local plan = ns.SkillPlan.Cached(listed, currentKey, prof.skillLine)
-    if plan and #plan.steps > 0 then return plan end
+    if plan and (#plan.steps > 0 or #ns.SkillPlan.Later(listed, plan) > 0) then return plan end
     ns.view.plan = nil
 end
 
 local function PlanItems(plan)
     local items = {}
-    for i, step in ipairs(plan.steps) do
-        items[i] = { recipeID = step.recipeID, planStep = i, step = step, plan = plan, state = "learned", opened = i == ns.view.planStep,
-                     name = ns.RecipeName(step.recipeID, plan.skillLine) or "?" }
+    local function AddSteps(of, later)
+        for i, step in ipairs(of.steps) do
+            items[#items + 1] = { recipeID = step.recipeID, planStep = i, step = step, plan = of, later = later, state = "learned",
+                                  opened = i == ns.view.planStep and later == ns.view.planLater,
+                                  name = ns.RecipeName(step.recipeID, of.skillLine) or "?" }
+        end
+    end
+    AddSteps(plan)
+    for i, later in ipairs(ns.SkillPlan.Later(listed, plan)) do
+        local open = LaterOpen(plan, i)
+        items[#items + 1] = { header = ("Plan to %d"):format(later.target), laterRank = later.target, collapsed = not open,
+                              first = #items == 0, note = ns.SkillPlan.AfterLine(later), count = ns.SkillPlan.Size(later) }
+        if open then
+            items[#items + 1] = { hint = ns.SkillPlan.EstimateLine(later) }
+            AddSteps(later, i)
+        end
     end
     return items
 end
@@ -505,7 +560,7 @@ local function PlanControls(plan)
     end
     panel.planLabel:SetShown(on)
     panel.planBack:SetShown(on)
-    if on then panel.planLabel:SetText(("Plan to %d: %s"):format(plan.target, ns.SkillPlan.Size(plan))) end
+    if on then panel.planLabel:SetText(ns.SkillPlan.ListTitle(plan)) end
 end
 
 local function ProfessionBlocks(prof, scan, summary)
@@ -522,7 +577,8 @@ local function ProfessionBlocks(prof, scan, summary)
 
     local plan = ns.db.window.plan and ns.SkillPlan.Cached(listed, currentKey, prof.skillLine)
     if plan then
-        ns.UI.PlanSummaryBlocks(blocks, plan, { onShow = function() View.ShowPlan(true) end })
+        ns.UI.PlanSummaryBlocks(blocks, plan, { onShow = function() View.ShowPlan(true) end, allPlaces = ns.view.allPlaces == "rank",
+                                                later = plan.reason == "cap" and ns.SkillPlan.Later(listed, plan) or nil })
     else
         blocks:Heading("Skill-ups you can make now")
         for i = 1, math.min(#summary.ready, SHOWN_IN_PANE) do
@@ -637,14 +693,15 @@ function View.Build(parent)
     panel.planBack:Hide()
 
     panel.list = UI.ScrollList(panel, function(data)
-        if data.header then return ns.UI.HeadingExtent(data.first) end
+        if data.header then return ns.UI.HeadingExtent(data.first) + HeadExtra(data) end
         if data.more then return MORE_HEIGHT end
+        if data.hint then return HintHeight(data) end
         return data.height or ROW_HEIGHT
     end, InitRow)
     panel.scrollBox, panel.scrollBar = panel.list.box, panel.list.bar
 
     panel.pane = UI.BlockPane(panel, PANE_WIDTH, function()
-        local shown = ns.view.openRecipe or ns.view.planStep
+        local shown = ns.view.openRecipe or ns.view.planStep or "rank"
         ns.view.allPlaces = ns.view.allPlaces ~= shown and shown or nil
         View.RefreshList()
     end)
@@ -962,7 +1019,7 @@ function View.RefreshList()
     local plan = OpenPlan(prof)
     if plan then
         items = PlanItems(plan)
-        panel.status:SetText(ns.UI.Soft("Marked: the step you're on. Click a step for it in full."))
+        panel.status:SetText(ns.UI.Soft("Click a step for it in full."))
         panel.message:SetText("")
         panel.showMenu:Hide()
         SourceFilter.Hide()
@@ -995,8 +1052,14 @@ function View.RefreshList()
     if prof then
         local stepView = not picked and StepBlocks(prof)
         local planView = not (picked or stepView) and plan and ns.UI.Blocks()
-        if planView then ns.UI.PlanPaneBlocks(planView, plan, { redraw = View.RefreshList }) end
-        local paneFor = picked and picked.recipeID or stepView and ("step " .. ns.view.planStep)
+        if planView then
+            local open = {}
+            for i, later in ipairs(ns.SkillPlan.Later(listed, plan)) do
+                if LaterOpen(plan, i) then open[#open + 1] = later end
+            end
+            ns.UI.PlanPaneBlocks(planView, plan, { redraw = View.RefreshList, later = open, allPlaces = ns.view.allPlaces == "rank" })
+        end
+        local paneFor = picked and picked.recipeID or stepView and ("step " .. ns.view.planStep .. ":" .. (ns.view.planLater or 0))
             or planView and ("plan " .. prof.skillLine) or ("profession " .. prof.skillLine)
         panel.pane:SetBlocks(picked and RecipeBlocks(picked, prof) or stepView or planView or ProfessionBlocks(prof, scan, summary),
                              paneFor == panel.paneFor)
@@ -1008,7 +1071,7 @@ function View.Refresh(key, char, width)
     viewWidth = width or viewWidth
     if key ~= currentKey then
         panel.scrollBox:ScrollToBegin()
-        ns.view.openRecipe, ns.view.planStep = nil, nil
+        ns.view.openRecipe, ns.view.planStep, ns.view.planLater = nil, nil, nil
         if ns.view.plan and ns.view.plan.key ~= key then ns.view.plan = nil end
     end
     currentKey, currentChar = key, char

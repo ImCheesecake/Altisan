@@ -82,9 +82,9 @@ function RULES.legacy(list, add)
             local cap = prof.maxSkill or 0
             local rank = cap > 0 and ns.RANKS[cap + 75]
             if rank and cap < at then
-                note = note .. (" Train %s %s first: the cap is %d."):format(rank, prof.name, cap)
+                note = note .. (" Learn %s %s first: the cap is %d."):format(rank, prof.name, cap)
             elseif rank and cap == at then
-                note = note .. (" Train %s %s to keep going after %d."):format(rank, prof.name, cap)
+                note = note .. (" Learn %s %s after %d."):format(rank, prof.name, cap)
             end
             add({ id = ("legacy:%d:%d"):format(line, at), weight = 100 - toGo,
                   title = "Legacy point for " .. ShortName({ key = best.key, char = best.char }), note = Soft(note),
@@ -157,7 +157,7 @@ function RULES.cap(list, add)
             if rank and (prof.skill or 0) >= prof.maxSkill then
                 add({ id = ("cap:%s:%d:%d"):format(entry.key, prof.skillLine, prof.maxSkill), weight = 70,
                       title = ("%s is capped at %s %d"):format(ShortName(entry), prof.name, prof.maxSkill),
-                      note = Soft(("Train %s %s to keep going."):format(rank, prof.name)) })
+                      note = Soft(("Learn %s %s."):format(rank, prof.name)) })
             end
         end
     end

@@ -50,16 +50,9 @@ local function BankContainers()
     return out
 end
 
-local function Same(a, b)
-    a, b = a or {}, b or {}
-    for k, v in pairs(a) do if b[k] ~= v then return false end end
-    for k in pairs(b) do if a[k] == nil then return false end end
-    return true
-end
-
 -- Redraws only when counts changed: looting fires bag updates constantly.
 function Bags.Store(holder, field, items)
-    local changed = not (holder[field] and Same(holder[field].items, items))
+    local changed = not (holder[field] and ns.SameValues(holder[field].items, items))
     holder[field] = { scanned = time(), items = items }
     if changed then ns.RefreshWindow() end
     return holder[field]

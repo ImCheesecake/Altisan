@@ -118,6 +118,12 @@ function Places.QuestTitle(questID)
     return title
 end
 
+local function SetFar(p, here)
+    if not (p.mapID and here.continent) then return end
+    local c, wx, wy = WorldPos(p.mapID, p.x, p.y)
+    if c == here.continent then p.far = math.sqrt((wx - here.x) ^ 2 + (wy - here.y) ^ 2) end
+end
+
 local function Place(db, npcID, name, kind, mine, here)
     local p = { id = npcID, name = name, kind = kind }
     local npc = Places.NPC(npcID)
@@ -127,10 +133,7 @@ local function Place(db, npcID, name, kind, mine, here)
     local area, mapID, x, y = Spot(db, npcID, npc.zoneID)
     p.mapID, p.x, p.y = mapID, x, y
     p.zone = MapName(mapID) or (area and C_Map.GetAreaInfo and C_Map.GetAreaInfo(area))
-    if mapID and here.continent then
-        local c, wx, wy = WorldPos(mapID, x, y)
-        if c == here.continent then p.far = math.sqrt((wx - here.x) ^ 2 + (wy - here.y) ^ 2) end
-    end
+    SetFar(p, here)
     return p, not OnMySide(friendly, mine)
 end
 
@@ -172,6 +175,30 @@ function Places.ForRecipe(recipeID, char)
     return list, total, left and (mine == "H" and FACTION_ALLIANCE or FACTION_HORDE) or nil, kinds
 end
 
+function Places.ForTrainers(npcIDs, char)
+    local db, mine, here, list = QuestDB(), SideOf(char), Here(), {}
+    for _, npcID in ipairs(npcIDs or {}) do
+        local p, theirs = Place(db, npcID, nil, "trainer", mine, here)
+        local own = not p.name and ns.RANK_TRAINER_NPCS[npcID]
+        if own then
+            local onMap = type(own[4]) == "number"
+            p.name, p.title, theirs = own[1], own[2], not OnMySide(own[3], mine)
+            if onMap then p.mapID, p.x, p.y = own[4], own[5] / 100, own[6] / 100 end
+            p.zone = onMap and MapName(own[4]) or not onMap and own[4] or nil
+            SetFar(p, here)
+        end
+        if p.name and (not theirs or ns.RANK_TRAINERS_BOTH[npcID]) then list[#list + 1] = p end
+    end
+    SortPlaces(list)
+    local near, beyond = {}, {}
+    for _, p in ipairs(list) do
+        local reach = p.mapID and ns.PlanReach.CanReach(char, p.mapID)
+        table.insert(reach and near or beyond, p)
+    end
+    for _, p in ipairs(beyond) do near[#near + 1] = p end
+    return near
+end
+
 local skillQuests = {}
 function Places.ForSkillQuests(skillLine, skill, char)
     local db = QuestDB()
@@ -186,16 +213,21 @@ function Places.ForSkillQuests(skillLine, skill, char)
         end
         skillQuests[id] = ids
     end
-    local mine, here, list = SideOf(char), Here(), {}
+    local mine, here, found, shown = SideOf(char), Here(), {}, {}
     for _, questID in ipairs(skillQuests[id]) do
         local quest = db:GetQuest(questID)
         for _, npcID in ipairs(quest.startedBy.npcs or {}) do
             local p, theirs = Place(db, npcID, nil, "quest", mine, here)
             if p.name and not theirs then
-                p.quest, p.title = questID, QuestLabel(questID, quest)
-                list[#list + 1] = p
+                p.quest, p.title, p.leadsTo = questID, QuestLabel(questID, quest), quest.breadcrumbForQuestId
+                found[#found + 1], shown[questID] = p, true
             end
         end
+    end
+    -- A lead-in only sends you to another quest's giver: left out when that quest is listed too.
+    local list = {}
+    for _, p in ipairs(found) do
+        if not shown[p.leadsTo] then list[#list + 1] = p end
     end
     SortPlaces(list)
     return list
@@ -242,11 +274,11 @@ function Places.Vendors(itemID, char)
         local stackPrice = items and items.GetVendorBasePrice and items:GetVendorBasePrice(itemID)
         local stack = ns.VendorStacks[itemID] or 1
         sold = (count >= MAX_VENDORS or #ours > 0) and { count = count, ours = ours, stack = stack,
-            price = stackPrice and stackPrice / stack } or false
+            price = stackPrice and stackPrice / stack or not ns.Favor.IsItem(itemID) and ns.RecipePrices[itemID] or nil } or false
         vendorsOf[key] = sold
     end
     if not sold then return nil end
-    local info = { price = sold.price, stack = sold.stack, places = {} }
+    local info = { price = ns.Merchant.Gold(itemID) or sold.price, stack = sold.stack, places = {} }
     if sold.count < MAX_VENDORS then
         local db, here = QuestDB(), Here()
         for _, row in ipairs(sold.ours) do

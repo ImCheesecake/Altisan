@@ -1,4 +1,4 @@
--- Feedback.lua: the speech bubble in the window's title bar, and the panel it opens with
+-- Feedback.lua: the speech bubble at the sidebar's foot, and the panel it opens with
 -- Altisan's CurseForge address. Also the address box the settings page uses.
 
 local _, ns = ...
@@ -24,7 +24,7 @@ local function Panel(button)
     local panel
     panel = ns.Dropdown.Popup(button:GetParent(), button, WIDTH, function() panel.address:ClearFocus() end)
     panel:ClearAllPoints()
-    panel:SetPoint("TOPRIGHT", button, "BOTTOMRIGHT", 0, -6)
+    panel:SetPoint("BOTTOMLEFT", button, "TOPLEFT", 0, 6)
 
     local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     title:SetPoint("TOPLEFT", 14, -12)
@@ -79,7 +79,7 @@ function Feedback.Button(parent)
         self.panel:SetShown(not self.panel:IsShown())
     end)
     b:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:AddLine("Found a bug?")
         ns.UI.TipLine(GameTooltip, "Where to report it, or to share an idea.")
         GameTooltip:Show()

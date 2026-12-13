@@ -71,13 +71,6 @@ local ROWS = {
           tooltip = "Include characters of the other faction. They can't receive mail from your other characters. (Only possible on Normal, RP and Hardcore: PvP locks an account to one faction.)" }),
 
     { kind = "header", label = "Window" },
-    WithSaved({ kind = "dropdown", key = "LOOK", label = "Window style", default = "radar",
-          group = "window", name = "look", after = function() ns.RebuildWindow() end,
-          tooltip = "How the Altisan window looks.",
-          options = {
-              { value = "radar", label = "Altisan", tooltip = "Blizzard's window frame in Forever's colors, with cards and bronze skill bars." },
-              { value = "ledger", label = "Ledger", tooltip = "The Altisan window in a painted leather cover with brass corners." },
-          } }),
     WithSaved({ kind = "slider", key = "SCALE", label = "Window scale", default = 1,
           group = "window", name = "scale", after = function() ns.ApplyWindowScale() end,
           min = 0.7, max = 1.5, step = 0.05, format = FormatPercentage,
@@ -334,7 +327,7 @@ local function Build()
         content:SetPoint("TOPLEFT", 10, 0)
         content:SetPoint("BOTTOMRIGHT")
         content:Show()
-    end)
+    end, nil, UI.WHEEL_STEP)
     UI.PlaceList(list, -52, 2, 12)
     list.box:SetDataProvider(CreateDataProvider({ { height = height } }))
 

@@ -36,7 +36,7 @@
 --       local copper, why = DB:GetPrice(13468, "minBuyout")  -- Price/Sources.lua: value + provenance
 --   end
 
-local MAJOR, MINOR = "LibItemDB-1.0", 52
+local MAJOR, MINOR = "LibItemDB-1.0", 54
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end   -- a same-or-newer version is already loaded
 
@@ -285,6 +285,10 @@ lib.srcInstExp  = lib.srcInstExp  or {}
 lib.srcInstKind = lib.srcInstKind or {}
 -- [instanceKey] = "min:max" -- the client's Group Finder level range (InstanceLevels.lua, MINOR 49)
 lib.srcInstLevels = lib.srcInstLevels or {}
+lib.srcInstAvail = lib.srcInstAvail or {}
+lib.srcEncKind = lib.srcEncKind or {}
+lib.relGateItem = lib.relGateItem or {}
+lib.relGateFaction = lib.relGateFaction or {}
 lib.srcEncName  = lib.srcEncName  or {}
 -- dropRate: [itemID] = "encID:percent,encID:percent" -- how LIKELY the boss is to drop the
 -- item, as a percent (33 means 33%). Same encounter key as srcItems, so a GetSources row can
@@ -643,6 +647,45 @@ function lib:LoadItemPlaces(entities, items)
         for idStr, blob in pairs(items) do
             local id = tonumber(idStr)
             if id and type(blob) == "string" then self.placeOf[id] = blob end
+        end
+    end
+end
+
+local function placeIdentity(tok)
+    local k, eid = tok:match("^(%a)(%d+)")
+    if not k then return tok end
+    if k == "q" then return tok end
+    return k .. eid
+end
+
+function lib:LoadLearnedPlaces(entities, items)
+    if type(entities) == "table" then
+        for key, blob in pairs(entities) do
+            if type(key) == "string" and type(blob) == "string" and not self.placeEntity[key] then
+                self.placeEntity[key] = blob
+            end
+        end
+    end
+    if type(items) ~= "table" then return end
+    for idStr, blob in pairs(items) do
+        local id = tonumber(idStr)
+        if id and type(blob) == "string" then
+            local row = self.placeOf[id]
+            local have, parts = {}, {}
+            if row then
+                for tok in row:gmatch("[^,]+") do
+                    have[placeIdentity(tok)] = true
+                    parts[#parts + 1] = tok
+                end
+            end
+            for tok in blob:gmatch("[^,]+") do
+                local ident = placeIdentity(tok)
+                if not have[ident] then
+                    have[ident] = true
+                    parts[#parts + 1] = tok
+                end
+            end
+            if #parts > 0 then self.placeOf[id] = table.concat(parts, ",") end
         end
     end
 end
@@ -1105,6 +1148,7 @@ function lib:LoadSourceNames(names)
         for idStr, nm in pairs(names.inst) do
             self.srcInstName[tonumber(idStr) or idStr] = nm   -- key may be a string
         end
+        self._availNames = nil
     end
     if type(names.enc) == "table" then
         for idStr, nm in pairs(names.enc) do
@@ -2053,9 +2097,26 @@ function lib:GetInstanceEncounters(instanceKey)
     local out = {}
     for encStr in encs:gmatch("[^:]+") do
         local e = tonumber(encStr)
-        if e then out[#out + 1] = { encounterID = e, boss = self.srcEncName[e] } end
+        if e then
+            out[#out + 1] = { encounterID = e, boss = self.srcEncName[e], kind = self.srcEncKind[e] }
+        end
     end
     return out
+end
+
+local ENCOUNTER_KINDS = { boss = true, rare = true, trash = true, object = true, npc = true }
+
+function lib:LoadEncounterKinds(t)
+    if type(t) ~= "table" then return end
+    for idStr, kind in pairs(t) do
+        local id = tonumber(idStr)
+        if id and ENCOUNTER_KINDS[kind] then self.srcEncKind[id] = kind end
+    end
+end
+
+function lib:GetEncounterKind(encounterID)
+    local id = tonumber(encounterID)
+    return id and self.srcEncKind[id] or nil
 end
 
 -- The organizing axis: array of { key, name, bosses, source }, sorted by name.
@@ -2075,6 +2136,7 @@ function lib:GetInstances()
             -- "raid" | "dungeon", or nil for UNKNOWN. Unlike `expansion` above, absence here
             -- must NOT be defaulted to either value -- see lib.srcInstKind.
             kind = self.srcInstKind[instID],
+            released = self.srcInstAvail[instID],
         }
     end
     table.sort(out, function(a, b) return (a.name or "") < (b.name or "") end)
@@ -2093,6 +2155,88 @@ end
 function lib:GetInstanceKind(instanceKey)
     if instanceKey == nil then return nil end
     return self.srcInstKind[instanceKey] or self.srcInstKind[tonumber(instanceKey) or instanceKey]
+end
+
+function lib:LoadAvailability(t)
+    if type(t) ~= "table" then return end
+    for k, v in pairs(t) do
+        if type(v) == "boolean" then self.srcInstAvail[tonumber(k) or k] = v end
+    end
+    self._availNames = nil
+end
+
+function lib:LoadReleaseGates(t)
+    if type(t) ~= "table" then return end
+    if type(t.items) == "table" then
+        for id, key in pairs(t.items) do
+            local iid = tonumber(id)
+            if iid then self.relGateItem[iid] = tonumber(key) or key end
+        end
+    end
+    if type(t.factions) == "table" then
+        for name, key in pairs(t.factions) do
+            self.relGateFaction[name] = tonumber(key) or key
+        end
+    end
+end
+
+function lib:HasReleaseData()
+    return next(self.srcInstAvail) ~= nil
+end
+
+function lib:IsInstanceReleased(instanceKey)
+    if instanceKey == nil then return nil end
+    local v = self.srcInstAvail[instanceKey]
+    if v == nil then v = self.srcInstAvail[tonumber(instanceKey) or instanceKey] end
+    return v
+end
+
+local function availByName(self)
+    if self._availNames then return self._availNames end
+    local out = {}
+    for key, v in pairs(self.srcInstAvail) do
+        local name = self.srcInstName[key]
+        if name then out[name] = v end
+    end
+    self._availNames = out
+    return out
+end
+
+function lib:IsItemReleased(itemID)
+    local id = tonumber(itemID)
+    if not id or not next(self.srcInstAvail) then return nil end
+    local gate = self.relGateItem[id]
+    if gate ~= nil and self.srcInstAvail[gate] == false then return false end
+    local rep = repLootSrc(self)[id]
+    if rep then
+        for _, r in ipairs(rep) do
+            local key = r.source == "reputation" and self.relGateFaction[r.place]
+            if key and self.srcInstAvail[key] == false then return false end
+        end
+    end
+    local notOut, unknown = false, false
+    local packed = self.srcItems[id]
+    if packed then
+        for encStr in packed:gmatch("[^,]+") do
+            local inst = self.srcEncInst[tonumber(encStr) or -1]
+            local v
+            if inst ~= nil then v = self.srcInstAvail[inst] end
+            if v == true then return true end
+            if v == false then notOut = true else unknown = true end
+        end
+    end
+    local locs = self.itemLoc[id]
+    if locs then
+        local byName = availByName(self)
+        for _, e in ipairs(locs) do
+            local v = byName[e[1]]
+            if v == true then return true end
+            if v == false then notOut = true else unknown = true end
+        end
+    end
+    if repLootSrc(self)[id] then unknown = true end
+    if notOut and not unknown then return false end
+    return nil
 end
 
 --- Merge an instance level table: { [instanceKey] = "min:max" } (tools/build-instance-levels.py).

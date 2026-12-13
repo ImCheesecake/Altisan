@@ -1,12 +1,34 @@
 # Changelog
 
+## 0.20.0 (2026-12-13)
+
+The plan now looks past your next rank, and says where to learn each rank. Altisan also moves into the game's own window frame.
+
+### New
+
+- **Plan to the next rank:** the pane says who teaches the next rank, with map pins, and from which skill and level. Under the plan's steps, each later rank has a folded heading: open it for its recipes, crafts and materials, as an estimate.
+- **Recipe prices:** nearly every recipe a vendor sells now shows its price, and the plan counts it. Altisan also remembers the prices of merchants you visit.
+- **Bug reports:** type **/alt errors** to copy Altisan's saved errors into a bug report.
+
+### Changed
+
+- **Window:** Altisan uses the game's own window frame. The bug report and settings buttons are at the bottom of the sidebar. The Ledger style and the Window style setting are gone.
+- **Plan to the next rank:** recipes to learn show in columns: who teaches each, its price and when. Only the step you clicked is highlighted. The pane is wider.
+- **First Aid and Cooking:** Artisan lists only the quest that teaches it, not the quest that sends you there.
+- **Where to learn it:** more vendors and drops, from newer data.
+
+### Fixed
+
+- **Character page:** scrolling the pane moves a few lines at a time instead of jumping to the end. The same on the settings page.
+- **Small windows:** the text beside a heading is no longer cut off.
+
 ## 0.19.0 (2026-12-11)
 
 The plan to your next rank is rebuilt. It finds the cheapest way up, lists what to do for it, and keeps itself up to date.
 
 ### New
 
-- **Plan to the next rank:** each step shows the skill where its recipe turns yellow, green and grey. Materials show as things to do, in order: mail from another character, take out of your mailbox or bank, buy, make first. What's already in your bags isn't listed. **Before you start** lists the tools a step needs, like an Arclight Spanner, and recipes to learn so you can make a material yourself. **Farther away** names a place above your level that would save gold, with **Plan with <place>**. The × takes it off again.
+- **Plan to the next rank:** each step shows the skill where its recipe turns yellow, green and grey. Materials show as things to do, in order: mail from another character, take out of your mailbox or bank, buy, make first. What's already in your bags isn't listed. **Before you start** lists the tools a step needs, like an Arclight Spanner, and recipes to learn so you can make a material yourself. **Farther away** shows a zone above your level with a recipe that would make the plan cheaper. Click **Plan with** and the zone's name, for example **Plan with Arathi Highlands**, to use it. The × beside it takes it out again.
 
 ### Changed
 

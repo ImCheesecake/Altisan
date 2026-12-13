@@ -1,5 +1,5 @@
 -- Theme.lua: every color Altisan uses (UI.PALETTE, the game's in UI.GAME), the fills, edges and
--- lines that use them (UI.C), the window looks' sizes (UI.STYLES) and the media folder.
+-- lines that use them (UI.C), the window's sizes (UI.WINDOW) and the media folder.
 
 local ADDON_NAME, ns = ...
 
@@ -65,27 +65,12 @@ UI.C = {
     stepEnd    = UI.Hex(P.gold),
     menuFill   = UI.Hex(P.ink),
     unlit      = UI.Hex(P.edgeLow, 0.6),
-    sectionIcon       = UI.Hex(P.brass),
-    sectionIconPicked = UI.Hex(P.gold),
 }
 local C = UI.C
 
-UI.STYLES = {
-    radar = {
-        grip = 10,
-    },
-    ledger = {
-        bodyTop = 86,
-        bodyBottom = 54,
-        pad = 58,
-        grip = 3,
-        sectionIcons = true,
-    },
-}
-
-function UI.Style()
-    return UI.STYLES[ns.db.window.look] or UI.STYLES.radar
-end
+-- Blizzard's round icon reaches 55 below the frame's top and 57 in from its left: the sidebar
+-- starts under it, the pages beside it.
+UI.WINDOW = { header = 24, bodyTop = 32, sidebarTop = 28, pad = 16, bodyBottom = 14, foot = 26, grip = 10 }
 
 -- From the folder name: a texture path naming the wrong folder just draws nothing.
 UI.MEDIA = "Interface\\AddOns\\" .. ADDON_NAME .. "\\Media\\"

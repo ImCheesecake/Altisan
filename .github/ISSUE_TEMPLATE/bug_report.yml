@@ -31,8 +31,8 @@ body:
     attributes:
       label: Lua error
       description: >-
-        Paste the error if the game showed one (BugSack or the error window). Altisan also saves its
-        last errors in WTF/Account/(your account)/SavedVariables/Altisan.lua, under "errors".
+        Type /alt errors in game and paste what the window shows. Altisan saves its errors even
+        when the game shows no error box.
       render: text
   - type: input
     id: addons

@@ -162,25 +162,29 @@ local function OddsNote(blocks)
     blocks:Text(UI.ColorText(UI.TEXT.muted, "Counts are averages: yellow and green don't always give a point."), 6)
 end
 
-local function RankBlocks(blocks, plan, color, redraw)
+local function RankLineBlocks(blocks, plan, color, redraw, before, expanded)
     local n = ns.SkillPlan.NextRank(plan)
-    local line = ("%d is the most %s allows. "):format(plan.target, plan.rank)
-    if n.book then
-        line = line .. ("Buy %s%s and use it to go on."):format(UI.ItemLabel(n.book, redraw),
-            n.price and (", " .. UI.Money(n.price) .. ",") or "")
-    else
-        line = line .. ("Learn %s %s from a %s to go on."):format(plan.nextRank, plan.name, n.from)
-    end
-    blocks:Text(color(line), 4)
-    local nearest = { unpack(n.places, 1, math.min(#n.places, UI.SHOWN_PLACES)) }
-    if #nearest > 0 then blocks[#blocks + 1] = { places = nearest, total = #nearest, gap = 4 } end
+    local line = n.book and ("Buy and use %s%s."):format(UI.ItemLabel(n.book, redraw), n.price and (", " .. UI.Money(n.price)) or "")
+        or ("Learn %s %s from a %s."):format(ns.RANKS[plan.target + 75], plan.name, n.from)
+    blocks:Text(color((before or "") .. line), 4)
+    local places = n.places
+    if expanded == nil then places = { unpack(places, 1, math.min(#places, UI.SHOWN_PLACES)) } end
+    if #places > 0 then blocks[#blocks + 1] = { places = places, total = #places, expanded = expanded, gap = 4 } end
+end
+
+local function RankBlocks(blocks, plan, color, redraw, expanded)
+    RankLineBlocks(blocks, plan, color, redraw, ("%d is the most %s allows. "):format(plan.target, plan.rank), expanded)
+end
+
+local function AtRankBlocks(blocks, plan, redraw, expanded)
+    if not ns.RANKS[plan.target + 75] then return end
+    blocks:Heading(ns.SkillPlan.RankWhen(plan))
+    RankLineBlocks(blocks, plan, UI.Light, redraw, nil, expanded)
 end
 
 local function NothingLine(at)
     return ("Nothing you know or can learn or buy gives skill at %d."):format(at)
 end
-
-local function LearnWhen(step) return step.learn == "now" and "now" or ("at %d"):format(step.learn) end
 
 local function MaterialLines(blocks, plan, steps, redraw)
     for i, e in ipairs(ns.SkillPlan.HaveNeed(plan, steps)) do
@@ -283,7 +287,11 @@ function UI.PlanSummaryBlocks(blocks, plan, opts)
     if plan.reason == "cap" then
         if not plan.nextRank then return end
         blocks:Heading(("Plan to %d"):format(plan.target + 75))
-        RankBlocks(blocks, plan, UI.Soft)
+        RankBlocks(blocks, plan, UI.Soft, nil, opts.allPlaces == true)
+        if #(opts.later or {}) > 0 then
+            blocks:Buttons({ { label = "Show plan", onClick = opts.onShow,
+                tip = ("An estimate of what %s %s takes."):format(plan.nextRank, plan.name) } }, 8)
+        end
         return
     end
     if #plan.steps == 0 then
@@ -299,7 +307,33 @@ function UI.PlanSummaryBlocks(blocks, plan, opts)
         tip = "The plan's steps in place of the recipe list, with what your characters hold and where to learn each recipe." } }, 8)
 end
 
+local function LearnBlocks(blocks, plan, heading)
+    blocks:Heading(heading)
+    local first = true
+    for _, step in ipairs(plan.steps) do
+        if step.learn then
+            local from, when = ns.SkillPlan.LearnCells(plan, step)
+            blocks:Cells(ns.RecipeName(step.recipeID, plan.skillLine) or "?", from, when, first and 4 or 2)
+            first = false
+        end
+    end
+end
+
+local function LaterMaterialBlocks(blocks, later, redraw)
+    for _, l in ipairs(later or {}) do
+        blocks:Heading(("Materials for the plan to %d"):format(l.target), "have / need")
+        MaterialLines(blocks, l, l.steps, redraw)
+        if Flags(l) then LearnBlocks(blocks, l, ("Recipes to learn for the plan to %d"):format(l.target)) end
+    end
+end
+
 function UI.PlanPaneBlocks(blocks, plan, opts)
+    if plan.reason == "cap" then
+        blocks:Text(UI.Gold(("Plan to %d"):format(plan.target + 75)), 0, "GameFontNormalLarge")
+        RankBlocks(blocks, plan, UI.Light, opts.redraw, opts.allPlaces == true)
+        LaterMaterialBlocks(blocks, opts.later, opts.redraw)
+        return
+    end
     local ticks = {}
     for i, step in ipairs(plan.steps) do ticks[i] = step.to end
     blocks:Text(UI.Gold(("Plan to %d"):format(plan.target)), 0, "GameFontNormalLarge")
@@ -310,20 +344,11 @@ function UI.PlanPaneBlocks(blocks, plan, opts)
     PlanToDoBlocks(blocks, plan, opts.redraw, before)
     NoPriceText(blocks, plan)
     local learns, odds = Flags(plan)
-    if learns then
-        blocks:Heading("Recipes to learn")
-        local first = true
-        for _, step in ipairs(plan.steps) do
-            if step.learn then
-                blocks:Pair(ns.RecipeName(step.recipeID, plan.skillLine) or "?",
-                            UI.Soft(ns.SkillPlan.LearnSource(step) .. " " .. LearnWhen(step) .. ns.SkillPlan.LearnFeeNote(plan, step)),
-                            first and 4 or 2)
-                first = false
-            end
-        end
-    end
+    if learns then LearnBlocks(blocks, plan, "Recipes to learn") end
     FarBlocks(blocks, plan)
     if plan.reason == "none" then blocks:Text(UI.Soft(NothingLine(plan.steps[#plan.steps].to)), 6) end
+    AtRankBlocks(blocks, plan, opts.redraw, opts.allPlaces == true)
+    LaterMaterialBlocks(blocks, opts.later, opts.redraw)
     PlanButton(blocks, plan, 12, true)
     RemadeText(blocks, plan)
     if odds then OddsNote(blocks) end
@@ -332,12 +357,17 @@ end
 function UI.StepViewBlocks(blocks, plan, i, opts)
     local SP, step = ns.SkillPlan, plan.steps[i]
     local recipe = ns.db.recipes[step.recipeID] or {}
-    blocks:Buttons({ { label = "Back to the plan", onClick = opts.onBack } })
+    blocks:Buttons({ { label = "Back to the plan", onClick = opts.onBack } }, nil,
+                   plan.estimate and UI.ColorText(UI.TEXT.muted, SP.EstimateLabel(plan)) or nil)
     blocks:Text(("|T%s:20:20|t %s"):format(recipe.icon or UI.NO_ICON, ns.RecipeName(step.recipeID, plan.skillLine) or "?"), 12,
                 "GameFontHighlightLarge")
-    blocks:Text(SP.StepLine(plan, step, "it") .. " " .. SP.StepWhen(plan, i), 4)
-    blocks:Bar(plan.skill, plan.target, step.to, ("%s %d / %d"):format(plan.name, plan.skill, plan.target),
-               ("this step ends at %d"):format(step.to))
+    if plan.estimate then
+        blocks:Text(SP.StepLine(plan, step, "it"), 4)
+    else
+        blocks:Text(SP.StepLine(plan, step, "it") .. " " .. SP.StepWhen(plan, i), 4)
+        blocks:Bar(plan.skill, plan.target, step.to, ("%s %d / %d"):format(plan.name, plan.skill, plan.target),
+                   ("this step ends at %d"):format(step.to))
+    end
     blocks:Text(UI.Light(SP.OddsLine(step)), 6)
     if step.learn then
         blocks:Heading(step.learn == "now" and "Learn it first" or ("Learn it at %d"):format(step.learn), SP.LearnNote(step, plan.char))
@@ -347,7 +377,11 @@ function UI.StepViewBlocks(blocks, plan, i, opts)
     end
     blocks:Heading("This step needs", "have / need")
     MaterialLines(blocks, plan, { step }, opts.redraw)
-    PlanToDoBlocks(blocks, plan, opts.redraw, nil, { step })
-    PlanButton(blocks, plan, 12)
+    if plan.estimate then
+        blocks:Text(UI.ColorText(UI.TEXT.muted, SP.EstimateLine(plan) .. " What to mail, buy and make shows when you train this rank."), 6)
+    else
+        PlanToDoBlocks(blocks, plan, opts.redraw, nil, { step })
+        PlanButton(blocks, plan, 12)
+    end
     blocks:Text(UI.ColorText(UI.TEXT.muted, "Shift-click an item to link it or search the auction house."), 6)
 end

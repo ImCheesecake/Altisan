@@ -14,7 +14,6 @@ local DEFAULTS = {
         minimapPos = 225,
     },
     window = {
-        look = "radar",
         scale = 1,
         tooltips = "mouse",
         card = true,
@@ -56,7 +55,8 @@ local DEFAULTS = {
     ignored = {},
     trainerSkill = {},
     trainerFee = {},
-    favorPrice = {},
+    rankAt = {},
+    merchantCost = {},
     requests = {},
     friends = {
         known = {},
@@ -68,8 +68,22 @@ local DEFAULTS = {
     errors = {},
 }
 
+function ns.Copy(t)
+    local out = {}
+    for k, v in pairs(t or {}) do out[k] = v end
+    return out
+end
+
+function ns.SameValues(a, b)
+    a, b = a or {}, b or {}
+    for k, v in pairs(a) do if b[k] ~= v then return false end end
+    for k in pairs(b) do if a[k] == nil then return false end end
+    return true
+end
+
 local MAX_ERRORS = 10
 local early = {}
+local saidError = false
 local function SaveError(text, stack)
     local list = ns.db and ns.db.errors or early
     local now = date("%Y-%m-%d %H:%M")
@@ -87,6 +101,54 @@ local function KeepError(message, stack)
     local text = tostring(message)
     if not (text:find("AddOns[\\/]" .. ADDON_NAME .. "[\\/]") or text:find("^" .. ADDON_NAME .. " ")) then return end
     SaveError(text, stack)
+    if saidError or not DEFAULT_CHAT_FRAME then return end
+    saidError = true
+    DEFAULT_CHAT_FRAME:AddMessage(ADDON_NAME .. " saved an error. Type /alt errors to copy it.")
+end
+
+-- LibStub hands every addon the newest copy loaded, which may not be the one in our folder.
+ns.LIBS = { "LibProfessionDB", "LibQuestDB", "LibItemDB", LibProfessionDB = 14, LibQuestDB = 26, LibItemDB = 54 }
+ns.OPTIONAL_ADDONS = { "Auctionator", "ForeverCore" }
+
+function ns.DropOldErrors(db, version)
+    if db.errorsVersion == version then return end
+    db.errors, db.errorsVersion = {}, version
+end
+
+function ns.ErrorLines()
+    local version = ns.WhatsNew and ns.WhatsNew.CHANGES[1].version or "?"
+    local build = GetBuildInfo and select(2, GetBuildInfo()) or "?"
+    local lines = { ("%s %s, game build %s, %s"):format(ADDON_NAME, version, build, date("%Y-%m-%d %H:%M")) }
+    local _, class = UnitClass("player")
+    lines[#lines + 1] = ("Game language %s, level %d %s, %s"):format(GetLocale(), UnitLevel("player") or 0,
+        tostring(class):lower(), tostring(UnitFactionGroup("player")))
+    local libs = {}
+    for _, name in ipairs(ns.LIBS) do
+        local _, loaded = LibStub(name .. "-1.0", true)
+        local ours = ns.LIBS[name]
+        libs[#libs + 1] = not loaded and (name .. " not loaded")
+            or loaded == ours and ("%s %d"):format(name, loaded)
+            or ("%s %d (%s ships %d)"):format(name, loaded, ADDON_NAME, ours)
+    end
+    lines[#lines + 1] = "Libraries: " .. table.concat(libs, ", ")
+    local addons = {}
+    for i, name in ipairs(ns.OPTIONAL_ADDONS) do
+        addons[i] = name .. (C_AddOns.IsAddOnLoaded(name) and " loaded" or " not loaded")
+    end
+    lines[#lines + 1] = table.concat(addons, ", ")
+    lines[#lines + 1] = ""
+    local errors = ns.db and ns.db.errors or early
+    if #errors == 0 then
+        lines[#lines + 1] = "No errors saved."
+    end
+    for i, e in ipairs(errors) do
+        lines[#lines + 1] = ("%d. %s"):format(i, e.message)
+        lines[#lines + 1] = e.count == 1 and ("   Once, %s"):format(e.first)
+            or ("   %d times, first %s, last %s"):format(e.count, e.first, e.last)
+        for line in tostring(e.stack or ""):gmatch("[^\n]+") do lines[#lines + 1] = "   " .. line end
+        lines[#lines + 1] = ""
+    end
+    return lines
 end
 -- The game names whichever addon ran last, so every blocked action is kept, not only ours.
 local saidBlocked = {}
@@ -344,9 +406,9 @@ function handlers.ADDON_LOADED(name)
     local window = AltisanDB.window
     if window and window.card == false and window.planCard == nil then window.planCard = false end
     FillDefaults(AltisanDB, DEFAULTS)
-    AltisanDB.window.style = nil
-    if AltisanDB.window.look == "blizzard" then AltisanDB.window.look = "radar" end
+    AltisanDB.window.style, AltisanDB.window.look = nil, nil
     ns.ForgetOldScans(AltisanDB)
+    ns.Merchant.MoveFavorPrices(AltisanDB, ns.Favor.CURRENCY)
     ns.FixRulesets(AltisanDB)
     if not AltisanDB.tooltips.reachMoved then
         if AltisanDB.tooltips.reach == 50 then AltisanDB.tooltips.reach = 20 end
@@ -357,6 +419,7 @@ function handlers.ADDON_LOADED(name)
         AltisanDB.list.otherRealms = false
         AltisanDB.list.rulesetsMoved = true
     end
+    ns.DropOldErrors(AltisanDB, ns.WhatsNew.CHANGES[1].version)
     ns.db = AltisanDB
     for _, e in ipairs(early) do KeepError(e.message, e.stack) end
     ns.WhatsNew.Init(AltisanDB, isNew)
@@ -401,8 +464,8 @@ function handlers.BANKFRAME_CLOSED() ns.Bags.OnBankClosed() end
 function handlers.TRAINER_SHOW() ns.Trainers.Read(true) end
 function handlers.TRAINER_UPDATE() ns.Trainers.Read() end
 function handlers.TRAINER_CLOSED() ns.Trainers.PutFiltersBack() end
-function handlers.MERCHANT_SHOW() ns.Favor.ReadMerchant() end
-function handlers.MERCHANT_UPDATE() ns.Favor.ReadMerchant() end
+function handlers.MERCHANT_SHOW() ns.Merchant.Read() end
+function handlers.MERCHANT_UPDATE() ns.Merchant.Read() end
 function handlers.MAIL_SHOW() ns.Mail.OnShow() end
 function handlers.MAIL_INBOX_UPDATE() ns.Mail.Read() end
 function handlers.MAIL_CLOSED() ns.Mail.OnClosed() end
@@ -456,6 +519,8 @@ SlashCmdList.ALTISAN = function(msg)
         ns.DebugProfession()
     elseif msg == "check" then
         ns.RunChecks()
+    elseif msg == "errors" then
+        ns.ShowDebugText(ns.TITLE .. " errors", ns.ErrorLines(), true)
     else
         ns.ToggleWindow()
     end

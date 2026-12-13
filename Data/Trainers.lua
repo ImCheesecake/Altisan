@@ -50,7 +50,8 @@ function Trainers.EachService(each, allServices)
         for i = 1, GetNumTrainerServices() do
             local name = GetTrainerServiceInfo(i)
             local skill, rank = GetTrainerServiceSkillReq(i)
-            each(name, skill, rank, GetTrainerServiceCost and GetTrainerServiceCost(i))
+            each(name, skill, rank, GetTrainerServiceCost and GetTrainerServiceCost(i),
+                 GetTrainerServiceLevelReq and GetTrainerServiceLevelReq(i))
         end
     end)
     if not ok or not allServices then PutFiltersBack() end
@@ -58,13 +59,21 @@ function Trainers.EachService(each, allServices)
     return ok, err
 end
 
+local function RankTop(name, skill)
+    for top, rank in pairs(ns.RANKS) do
+        if top > 75 and name == rank .. " " .. skill then return top end
+    end
+end
+
 -- allServices only on TRAINER_SHOW: the server lists a filter's services only with the next
 -- TRAINER_UPDATE, so that read restores the filters; it fires one more, read without switching.
 function Trainers.Read(allServices)
-    local ranks, fees, byLine = {}, {}, {}
-    local ok, err = Trainers.EachService(function(name, skill, rank, fee)
+    local ranks, fees, byLine, rankRows = {}, {}, {}, {}
+    local ok, err = Trainers.EachService(function(name, skill, rank, fee, level)
         local line = name and rank and skill and LineByName(skill)
         if not line then return end
+        local top = RankTop(name, skill)
+        if top then rankRows[#rankRows + 1] = { line, top, rank, level and level > 0 and level or nil } end
         byLine[line] = byLine[line] or RecipesByName(line)
         for _, recipeID in ipairs(byLine[line][name] or {}) do
             -- A name two services share with different skills is left out: either could be this one.
@@ -88,6 +97,15 @@ function Trainers.Read(allServices)
     for recipeID, fee in pairs(fees) do
         if fee and ns.db.trainerFee[recipeID] ~= fee then
             ns.db.trainerFee[recipeID] = fee
+            changed = changed + 1
+        end
+    end
+    for _, row in ipairs(rankRows) do
+        local line, top, skill, level = unpack(row, 1, 4)
+        ns.db.rankAt[line] = ns.db.rankAt[line] or {}
+        local seen = ns.db.rankAt[line][top]
+        if not seen or seen[1] ~= skill or seen[2] ~= level then
+            ns.db.rankAt[line][top] = { skill, level }
             changed = changed + 1
         end
     end

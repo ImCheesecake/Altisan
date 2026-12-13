@@ -19,7 +19,7 @@ local function Opened(key, ...)
     if page and page.Opened then page.Opened(...) end
 end
 
-local MIN_WIDTH, MIN_HEIGHT = 900, 440
+local MIN_WIDTH, MIN_HEIGHT = 930, 440
 local MAX_WIDTH, MAX_HEIGHT = 1400, 1000
 local FULL_WIDTH, FULL_HEIGHT = 1140, 600
 local SIDEBAR_WIDTH = 190
@@ -72,7 +72,7 @@ function ns.ShowCharacter(key, profession, recipeID)
 end
 
 function ns.ShowPlan(key, profession)
-    ns.view.plan, ns.view.planStep, ns.view.openRecipe = { key = key, line = profession }, nil, nil
+    ns.view.plan, ns.view.planStep, ns.view.planLater, ns.view.openRecipe = { key = key, line = profession }, nil, nil, nil
     ns.ShowCharacter(key, profession)
 end
 
@@ -102,15 +102,6 @@ local function GetSectionButton(index)
     b:SetPoint("RIGHT")
     b.text:SetPoint("LEFT", 10, 0)
     b.text:SetPoint("RIGHT", -6, 0)
-    if UI.Style().sectionIcons then
-        -- SectionIcons is a strip of 8 cells in SECTIONS order.
-        b.icon = b:CreateTexture(nil, "OVERLAY")
-        b.icon:SetTexture(UI.MEDIA .. "SectionIcons")
-        b.icon:SetTexCoord((index - 1) / 8, index / 8, 0, 1)
-        b.icon:SetSize(16, 16)
-        b.icon:SetPoint("LEFT", 10, 0)
-        b.text:SetPoint("LEFT", b.icon, "RIGHT", 10, 0)
-    end
     b:SetScript("OnClick", function(self) ns.ShowSection(self.key) end)
     sectionButtons[index] = b
     return b
@@ -224,8 +215,8 @@ local function RefreshWhatsNew()
     if not whatsNew then
         whatsNew = UI.SelectableButton(sidebar, SECTION_HEIGHT)
         whatsNew.whatsNew = true
-        whatsNew:SetPoint("BOTTOMLEFT", 0, 4)
-        whatsNew:SetPoint("BOTTOMRIGHT", 0, 4)
+        whatsNew:SetPoint("BOTTOMLEFT", 0, 4 + UI.WINDOW.foot)
+        whatsNew:SetPoint("BOTTOMRIGHT", 0, 4 + UI.WINDOW.foot)
         whatsNew.text:SetPoint("LEFT", 10, 0)
         whatsNew.text:SetText("What's new")
         whatsNew.version = whatsNew:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
@@ -258,7 +249,6 @@ local function RefreshSidebar(list, layoutOnly)
         b.text:SetText(section.label)
         local picked = ns.view.character == nil and ns.view.section == section.key
         b:SetSelected(picked)
-        if b.icon then b.icon:SetVertexColor(unpack(picked and C.sectionIconPicked or C.sectionIcon)) end
         b:Show()
         y = y + SECTION_HEIGHT + GAP
     end
@@ -276,7 +266,7 @@ local function RefreshSidebar(list, layoutOnly)
         sidebar.characterList = characterList
     end
     if layoutOnly and characterList.box:HasDataProvider() then return end
-    UI.PlaceList(characterList, -y, PINNED)
+    UI.PlaceList(characterList, -y, PINNED + UI.WINDOW.foot)
     local items, later = {}, {}
     for _, entry in ipairs(list) do
         local item = { key = entry.key, char = entry.char, line = CharacterLine(entry.char) }
@@ -290,8 +280,8 @@ local function RefreshSidebar(list, layoutOnly)
 end
 
 local function CreateWindow()
-    local style = UI.Style()
-    frame = ns.WindowLooks[UI.STYLES[ns.db.window.look] and ns.db.window.look or "radar"]()
+    local style = UI.WINDOW
+    frame = UI.WindowFrame()
     sectionButtons, charactersHeading, characterList, whatsNew = {}, nil, nil, nil
 
     -- UIParent's size is in UI units, before our own scale.
@@ -320,16 +310,20 @@ local function CreateWindow()
     body:SetPoint("BOTTOMRIGHT", 0, style.bodyBottom)
 
     sidebar = CreateFrame("Frame", nil, body)
-    sidebar:SetPoint("TOPLEFT", style.pad, 0)
+    sidebar:SetPoint("TOPLEFT", style.pad, -style.sidebarTop)
     sidebar:SetPoint("BOTTOMLEFT", style.pad, 0)
     sidebar:SetWidth(SIDEBAR_WIDTH)
 
     local line = UI.Divider(body, true)
-    line:SetPoint("TOPLEFT", sidebar, "TOPRIGHT", 8, -6)
+    line:SetPoint("TOPLEFT", sidebar, "TOPRIGHT", 8, style.sidebarTop - 6)
     line:SetPoint("BOTTOMLEFT", sidebar, "BOTTOMRIGHT", 8, 0)
 
     content = CreateFrame("Frame", nil, body)
-    content:SetPoint("TOPLEFT", sidebar, "TOPRIGHT", 18, 0)
+    content:SetPoint("TOPLEFT", sidebar, "TOPRIGHT", 18, style.sidebarTop)
+
+    local foot = UI.WindowFoot(sidebar)
+    foot:SetPoint("BOTTOMLEFT", 0, 2)
+    foot:SetPoint("BOTTOMRIGHT", 0, 2)
     content:SetPoint("BOTTOMRIGHT", -style.pad, 0)
 
     for _, key in ipairs(pageKeys) do views[key] = pages[key].Build(content) end
@@ -353,28 +347,10 @@ local function CreateWindow()
     UI.RoundToPixels(frame)
 end
 
-function ns.RebuildWindow()
-    if not frame then return end
-    local wasShown = frame:IsShown()
-    local point, _, relativePoint, x, y = frame:GetPoint()
-    frame:Hide()
-    frame:SetScript("OnShow", nil)
-    frame:SetScript("OnSizeChanged", nil)
-
-    CreateWindow()
-    if point then
-        frame:ClearAllPoints()
-        frame:SetPoint(point, UIParent, relativePoint, x, y)
-    end
-    if wasShown then frame:Show() end
-end
-
 local function Refresh(layoutOnly)
     if not (frame and frame:IsShown()) then return end
-    if frame.FitFrame then frame.FitFrame() end
 
     local list, mixed = ns.VisibleCharacters()
-    frame.subtitle:SetText(UI.Count(#list, "character", "characters"))
 
     local selected = ns.view.character and ns.db.characters[ns.view.character]
     if selected then
@@ -389,7 +365,7 @@ local function Refresh(layoutOnly)
     RefreshSidebar(list, layoutOnly)
 
     -- From the window's own size: the content frame's size may not be known yet on first open.
-    local style = UI.Style()
+    local style = UI.WINDOW
     local height = frame:GetHeight() - style.bodyTop - style.bodyBottom
     local width = frame:GetWidth() - 2 * style.pad - SIDEBAR_WIDTH - 18
 

@@ -13,6 +13,7 @@ UI.PAGE = {
     controlsToStatus = 28,
     statusToList = 18,
     paneWidth = 330,
+    widePaneWidth = 360,
     paneGap = 14,
 }
 
@@ -389,10 +390,19 @@ function UI.FoldSign(parent)
     return s
 end
 
-local NOTE_FONT, COUNT_INSET = "GameFontHighlightSmall", 8
+local NOTE_FONT, COUNT_INSET, NOTE_UNDER_GAP = "GameFontHighlightSmall", 8, 2
 UI.HEADING = { height = 28, gap = 12 }
 
 function UI.HeadingExtent(first) return UI.HEADING.height + (first and 0 or UI.HEADING.gap) end
+
+local function FoldNoteUnder(o, rowWidth)
+    local room = UI.FoldNoteRoom(o, rowWidth)
+    for word in (o.note or ""):gmatch("%S+") do
+        if UI.TextWidth(word, NOTE_FONT) > room then
+            return rowWidth - ((o.x or 4) + FOLD_SIGN + FOLD_GAP) - COUNT_INSET
+        end
+    end
+end
 
 function UI.FoldHeader(row)
     local h = {}
@@ -410,7 +420,8 @@ function UI.FoldHeader(row)
     h.line:SetPoint("BOTTOMRIGHT", 0, 4)
     function h:Set(o)
         local wrap, lift = o.wrap, 0
-        if o.width then wrap, lift = UI.FoldNoteRoom(o, o.width), UI.FoldNoteExtra(o, o.width) end
+        local under = o.width and FoldNoteUnder(o, o.width)
+        if o.width then wrap, lift = under or UI.FoldNoteRoom(o, o.width), UI.FoldNoteExtra(o, o.width) end
         self.sign:ClearAllPoints()
         if o.top then
             self.sign:SetPoint("TOPLEFT", o.x or 4, -o.top)
@@ -418,7 +429,10 @@ function UI.FoldHeader(row)
             self.sign:SetPoint("BOTTOMLEFT", o.x or 4, (o.line and 11 or 5) + lift)
         end
         self.note:ClearAllPoints()
-        if wrap then
+        if under then
+            self.note:SetPoint("TOPLEFT", self.title, "BOTTOMLEFT", 0, -NOTE_UNDER_GAP)
+            self.note:SetJustifyH("LEFT")
+        elseif wrap then
             self.note:SetPoint("TOPLEFT", self.title, "TOPRIGHT", FOLD_GAP, -2)
             self.note:SetJustifyH("LEFT")
         else
@@ -454,6 +468,8 @@ end
 
 function UI.FoldNoteExtra(o, rowWidth)
     if not o.note or o.note == "" then return 0 end
+    local under = FoldNoteUnder(o, rowWidth)
+    if under then return math.ceil(UI.TextHeight(o.note, under, NOTE_FONT)) + NOTE_UNDER_GAP end
     local lines = UI.TextHeight(o.note, UI.FoldNoteRoom(o, rowWidth), NOTE_FONT)
     return math.max(0, math.ceil(lines - UI.TextHeight("A", 0, NOTE_FONT)))
 end

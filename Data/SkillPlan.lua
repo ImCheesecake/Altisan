@@ -139,7 +139,7 @@ local function Going(ctx, label, c, s)
     return going
 end
 
-local function Start() return { cost = 0, tools = {} } end
+local function Start(tools) return { cost = 0, tools = tools or {} } end
 
 local function RouteCost(ctx, segments)
     local label = Start()
@@ -152,8 +152,8 @@ end
 
 -- One route kept per skill point, so a dearer one carrying stock or a tool a later step needs is
 -- dropped: the price of keeping the search fast enough to run in game.
-local function CheapestRoute(ctx, cands, skill, target, Usable, lock)
-    local best, first = { [skill] = Start() }, skill
+local function CheapestRoute(ctx, cands, skill, target, Usable, lock, tools)
+    local best, first = { [skill] = Start(tools) }, skill
     if lock then
         local going = Going(ctx, best[skill], lock.c, skill)
         best[lock.to] = going.Label(lock.to, going.Cost(lock.to))
@@ -298,6 +298,7 @@ local function FillSteps(plan, ctx, segments)
         end
     end
     local tools = {}
+    for index in pairs(plan.haveTools or {}) do tools[index] = true end
     for _, seg in ipairs(segments) do
         local c = seg.c
         local step = { recipeID = c.recipeID, from = seg.from, to = seg.to, crafts = 0, held = {}, buy = {}, create = {},
@@ -496,6 +497,56 @@ function Plan.Recheck(list, key, skillLine)
                                         saves = saves and saves > 0 and saves or nil }
     ns.RefreshWindow()
     return true
+end
+
+function Plan.Later(list, plan)
+    if plan.later then return plan.later end
+    plan.later = {}
+    local char, skillLine = plan.char, plan.skillLine
+    local scan = ns.GetProfessionRecipes(char, skillLine)
+    if not scan or plan.reason == "scan" or plan.reason == "none" then return plan.later end
+    local ctx = ns.PlanPrices.New(list, plan.key, char, skillLine, scan)
+    local learnt, tools = {}, {}
+    if #plan.steps > 0 then
+        local byID, segments = {}, {}
+        for _, c in ipairs(Candidates(scan, skillLine, plan.skill, plan.target, char)) do byID[c.recipeID] = c end
+        for i, s in ipairs(plan.steps) do
+            if not byID[s.recipeID] then return plan.later end
+            segments[i] = { c = byID[s.recipeID], from = s.from, to = s.to }
+            for _, index in ipairs(byID[s.recipeID].tools) do tools[index] = true end
+        end
+        local before = NewPlan(plan.key, char, skillLine, { name = plan.name, skill = plan.skill, maxSkill = plan.target })
+        FillSteps(before, ctx, segments)
+        learnt = before.learnt
+    end
+    local start = plan.target
+    while ns.RANKS[start + 75] do
+        local target = start + 75
+        local cands = Candidates(scan, skillLine, start, target, char)
+        for _, c in ipairs(cands) do
+            if learnt[c.recipeID] then c.learnAt, c.learnFrom, c.learnCost, c.near = nil, nil, 0, true end
+        end
+        local segments = CheapestRoute(ctx, cands, start, target, Near, nil, ns.Copy(tools))
+        local later = NewPlan(plan.key, char, skillLine, { name = plan.name, skill = start, maxSkill = target })
+        later.estimate, later.rank, later.scan = true, ns.RANKS[target], scan
+        later.learnt, later.haveTools = ns.Copy(learnt), ns.Copy(tools)
+        ctx.noPrice = {}
+        FillSteps(later, ctx, segments)
+        for _, s in ipairs(later.steps) do
+            if s.learn == "now" then s.learn = start end
+        end
+        for _, seg in ipairs(segments) do
+            for _, index in ipairs(seg.c.tools) do tools[index] = true end
+        end
+        if #later.steps == 0 then break end
+        plan.later[#plan.later + 1] = later
+        if later.reached < target then
+            later.reason = "none"
+            break
+        end
+        learnt, start = later.learnt, target
+    end
+    return plan.later
 end
 
 local queue, order, running, generation = {}, {}, false, 0
