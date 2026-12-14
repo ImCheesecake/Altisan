@@ -51,7 +51,7 @@ function Prices.New(list, key, char, skillLine, scan)
         return unpack(prices[itemID])
     end
 
-    local reach = ns.Bags.CanReach(list, char)
+    local reach = ns.Played(ns.Bags.CanReach(list, char), key)
     local makers = {}
     local function Makers(itemID, skill, onlyMe)
         local id = itemID .. ":" .. skill .. (onlyMe and ":me" or "")

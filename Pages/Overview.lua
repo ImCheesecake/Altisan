@@ -254,6 +254,7 @@ function InitRow(row, data)
     if row.shade then row.shade:SetShown(data.index % 2 == 0) end
     PlaceRow(row, cols)
     row:SetHeight(data.height)
+    row:SetAlpha(ns.UI.PlayedAlpha(data.key))
     FillRow(row, data.key, data.char, data.mixed)
 end
 
@@ -281,8 +282,11 @@ function View.Refresh(list, width, height, layoutOnly, mixed)
     if layoutOnly and panel.list.box:HasDataProvider() then
         panel.list.box:ForEachFrame(function(row) PlaceRow(row, cols) end)
     else
-        local items = {}
-        for i, entry in ipairs(list) do
+        local items, played = {}, ns.Played(list)
+        for _, entry in ipairs(list) do
+            if not ns.IsPlayed(entry.key) then played[#played + 1] = entry end
+        end
+        for i, entry in ipairs(played) do
             items[i] = { index = i, key = entry.key, char = entry.char, mixed = mixed }
             items[i].height = RowHeight(items[i])
         end

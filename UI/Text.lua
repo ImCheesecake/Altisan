@@ -96,6 +96,7 @@ function UI.ShortName(entryOrChar, key)
     local char = entryOrChar and entryOrChar.char or entryOrChar
     key = entryOrChar and entryOrChar.key or key
     local name = UI.CharName(char, key)
+    if key and not ns.IsPlayed(key) then return UI.Light(name) end
     local color = UI.ClassColor(char)
     return color and color:WrapTextInColorCode(name) or name
 end

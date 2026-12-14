@@ -8,13 +8,13 @@ Altisan embeds these libraries unchanged. Each belongs to its authors.
 | CallbackHandler-1.0 | minor 8 | Ace3 BSD-style (part of Ace3) | https://www.wowace.com/projects/callbackhandler |
 | LibDataBroker-1.1 | minor 4 | None stated by the author | https://github.com/tekkub/libdatabroker-1-1 |
 | LibDBIcon-1.0 | minor 57 | Ace3 BSD-style | https://www.curseforge.com/wow/addons/libdbicon-1-0 |
-| LibProfessionDB | 1.10.1 (minor 14) | MIT | https://www.curseforge.com/wow/addons/libprofessiondb |
+| LibProfessionDB | 1.10.2 (minor 14) | MIT | https://www.curseforge.com/wow/addons/libprofessiondb (project 1558781, file 10285405) |
 | LibQuestDB | 0.2.3 (minor 26), NPCs and quest givers | MIT | https://www.curseforge.com/wow/addons/questdb (project 1700352, file 10147170) |
-| LibItemDB | 1.16.1 (minor 54), where items are sold and their price, Forever's data | MIT | https://www.curseforge.com/wow/addons/libitemdb (project 1558208, file 10239240) |
+| LibItemDB | 1.17.0 (minor 54), where items are sold and their price, Forever's data | MIT | https://www.curseforge.com/wow/addons/libitemdb (project 1558208, file 10287302) |
 | ForeverTracker | shortest-path-forever commit 7231cca (2026-11-09), `UI/TrackerQuestie.lua`, `TrackerEqot.lua`, `TrackerLock.lua`, `TrackerOrder.lua`, `TrackerHost.lua` | GPL-3.0-or-later (`LICENSE`) | https://github.com/cjber/shortest-path-forever |
 | GatherLiteNodes | GatherLite commit b8d87b5 (`scripts/nodes.lua`, 2026-11-11), the skill each herb and ore node needs | MIT (`LICENSE`) | https://github.com/Wuild/GatherLite |
-| ForeverDBZones | ForeverDB 0.90.1 (`Data/Zones.lua`, client build 71346, 2026-12-10), each zone's side and level range | GPL-3.0 with an attribution term (`LICENSE.txt`, `NOTICE.txt`, `COPYING.txt`) | https://www.curseforge.com/wow/addons/foreverdb (project 1725334, file 10182178) |
-| QuestieDBForever | QuestieDB commit 6186ce6 (1.1.14, 2026-12-13), Forever recipe sources, item vendors and their NPCs | GPLv3 (`LICENSE.md`) | https://github.com/Questie/QuestieDB |
+| ForeverDBZones | ForeverDB 0.91.0 (`Data/Zones.lua`, client build 71346, 2026-12-12), each zone's side and level range | GPL-3.0 with an attribution term (`LICENSE.txt`, `NOTICE.txt`, `COPYING.txt`) | https://www.curseforge.com/wow/addons/foreverdb (project 1725334, file 10233221) |
+| QuestieDBForever | QuestieDB commit 52ebcc9 (1.1.14, 2026-12-13), Forever recipe sources, item vendors and their NPCs | GPLv3 (`LICENSE.md`) | https://github.com/Questie/QuestieDB |
 
 All three Lib*DB are by Pimptasty (the name in their licences), https://www.curseforge.com/members/pmptasty on CurseForge.
 
@@ -24,7 +24,8 @@ addon with a minimap button embeds it.
 LibProfessionDB is copied with only its Forever data: an offline recipe database built from the
 game's own client files. On Forever, its sources and some skill levels are copied from Vanilla
 until Forever data exists; the tooltip marks those as unconfirmed. NPC names are English. It also
-lists recipes that were never in the game, which are hidden. To update: replace
+lists recipes that were never in the game, which are hidden (275 since 1.10.2, 23 before: it
+now also hides every recipe whose crafted item the client doesn't have). To update: replace
 `LibProfessionDB/LibProfessionDB-1.0.lua` and `LibProfessionDB/Data/Forever/` with the new
 release's, and regenerate the file list in `LibProfessionDB/LibProfessionDB.xml` from the release's
 `ProfessionDB_Camelot.toc`. Only Forever data changes matter. If a player has a newer copy from

@@ -90,6 +90,8 @@ function UI.SkillBar(parent, width)
     return holder, bar
 end
 
+function UI.PlayedAlpha(key) return ns.IsPlayed(key) and 1 or 0.55 end
+
 -- Atlas names use the race's file name in lower case, except Scourge ("undead").
 local RACE_ATLAS_NAMES = { Scourge = "undead" }
 function UI.PortraitAtlas(char)

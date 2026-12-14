@@ -20,25 +20,27 @@ local ShortName = ns.UI.ShortName
 
 local RULES = {}
 
-function RULES.shopping(list, add)
+function RULES.shopping(_, add, all)
     if #ns.db.tracked == 0 and #ns.db.plans == 0 then return end
-    local plan = ns.ShoppingPlan(list)
+    local plan = ns.ShoppingPlan(all)
     local open = { "Open Shopping", function() ns.ShowSection("shopping") end }
     for _, c in ipairs(plan.crafts) do
-        if c.track and c.status == "ready" then
+        if c.track and c.status == "ready" and ns.IsPlayed(c.track.key) then
             add({ id = ("craft:%d:%s:%d"):format(c.track.recipe, c.track.key, c.track.count), weight = 90,
                   title = ("%s can craft %d × %s now"):format(c.crafter, c.track.count, c.name),
                   note = Soft("Tracked on Shopping. Every material is on hand."), action = open })
         end
     end
     for _, m in ipairs(plan.mail) do
-        add({ id = "mail:" .. m.from .. ">" .. m.to .. ":" .. table.concat(m.lines, ","), weight = 75,
-              title = "Mail from " .. m.from .. " to " .. m.to,
-              note = Soft(table.concat(m.lines, ", ") .. "."), action = open })
+        if ns.IsPlayed(m.toKey) then
+            add({ id = "mail:" .. m.from .. ">" .. m.to .. ":" .. table.concat(m.lines, ","), weight = 75,
+                  title = "Mail from " .. m.from .. " to " .. m.to,
+                  note = Soft(table.concat(m.lines, ", ") .. "."), action = open })
+        end
     end
 end
 
-function RULES.stock(list, add)
+function RULES.stock(list, add, all)
     if not next(ns.db.stock) then return end
     local G = ns.Gathering
     local byKind, best = {}, {}
@@ -47,7 +49,7 @@ function RULES.stock(list, add)
         table.insert(byKind[g.kind], g)
     end
     for kind, gatherers in pairs(byKind) do best[kind] = ns.BestHolder(gatherers) end
-    local left = ns.ShoppingPlan(list).stock
+    local left = ns.ShoppingPlan(all).stock
     for _, kind in ipairs({ "Herbalism", "Mining" }) do
         local g = best[kind]
         local items = {}
@@ -93,8 +95,8 @@ function RULES.legacy(list, add)
     end
 end
 
-function RULES.onhand(list, add)
-    for _, item in ipairs(ns.RecipesOnHand.Items(list)) do
+function RULES.onhand(_, add, all)
+    for _, item in ipairs(ns.RecipesOnHand.Items(all)) do
         local now = item.gap == 0
         add({ id = "onhand:" .. item.itemID .. ":" .. (now and "now" or "later"), weight = now and 72 or 30,
               title = item.name, note = item.who .. Soft(". " .. item.where .. "."),
@@ -130,11 +132,11 @@ function RULES.trainer(list, add)
     end
 end
 
-function RULES.plan(list, add)
+function RULES.plan(list, add, all)
     if not ns.db.window.plan then return end
     for _, entry in ipairs(list) do
         for _, prof in ipairs(entry.char.professions or {}) do
-            local plan = ns.SkillPlan.Cached(list, entry.key, prof.skillLine)
+            local plan = ns.SkillPlan.Cached(all, entry.key, prof.skillLine)
             local step = plan and plan.steps[1]
             if step and step.learned and not next(step.buy) then
                 local SP, needs = ns.SkillPlan, {}
@@ -184,12 +186,12 @@ function RULES.scan(list, add)
     end
 end
 
-function RULES.gap(list, add)
+function RULES.gap(list, add, all)
     local have, missing, lines, free = {}, {}, {}, {}
+    for _, p in ipairs(ns.ProfessionHolders(all, function(line) return ns.CRAFTING[line] end)) do have[p.skillLine] = true end
     for _, entry in ipairs(list) do
         local primaries = 0
         for _, prof in ipairs(entry.char.professions or {}) do
-            if ns.CRAFTING[prof.skillLine] then have[prof.skillLine] = true end
             if prof.kind == "primary" then primaries = primaries + 1 end
         end
         if primaries < 2 then free[#free + 1] = ShortName(entry) end
@@ -214,13 +216,13 @@ function RULES.gap(list, add)
     add({ id = "gap:" .. table.concat(lines, ","), weight = 40, title = "Nobody has " .. ns.UI.JoinNames(missing, "or"), note = note })
 end
 
-function RULES.cooldowns(list, add)
+function RULES.cooldowns(list, add, all)
     local C, now = ns.Cooldowns, time()
     for _, entry in ipairs(list) do
         for _, c in ipairs(C.Timers(entry.char)) do
             local t = c.timer
             if t.long and t.ends <= now then
-                local more = C.MaterialsNote(entry, t, list)
+                local more = C.MaterialsNote(entry, t, all)
                 add({ id = ("cooldown:%s:%s:%d"):format(entry.key, c.key, t.ends), weight = 80,
                       title = ("%s can %s again"):format(ShortName(entry), C.What(t)),
                       note = Soft("Ready since " .. C.When(t.ends, now) .. "." .. (more and (" " .. more) or "")),
@@ -245,10 +247,7 @@ end
 local ORDER = { "shopping", "cooldowns", "stock", "legacy", "onhand", "trainer", "plan", "cap", "scan", "gap", "bank" }
 
 function NextUp.Items(list)
-    local played = {}
-    for _, entry in ipairs(list) do
-        if ns.IsPlayed(entry.key) then played[#played + 1] = entry end
-    end
+    local played = ns.Played(list)
     local all, made = {}, {}
     local function add(item)
         if made[item.id] then return end
@@ -256,7 +255,7 @@ function NextUp.Items(list)
         all[#all + 1] = item
     end
     for _, name in ipairs(ORDER) do
-        local ok, err = pcall(RULES[name], played, add)
+        local ok, err = pcall(RULES[name], played, add, list)
         if not ok then geterrorhandler()(("Altisan Next up (%s): %s"):format(name, tostring(err))) end
     end
 

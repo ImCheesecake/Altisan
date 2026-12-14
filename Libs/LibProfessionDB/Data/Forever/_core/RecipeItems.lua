@@ -5,7 +5,7 @@
 -- Skill-RANK books (Expert Fishing, Artisan First Aid) are correct teaching
 -- items but are not recipes; they are listed separately so a recipe list can
 -- exclude them without string-matching a title.
--- client build 1.60.1.70938 - 1832 of 2664 recipes (68.8%), 832 with no teaching item, 3 rank books
+-- client build 1.60.1.71346 - 1834 of 2665 recipes (68.8%), 831 with no teaching item, 3 rank books
 
 local lib = LibStub and LibStub("LibProfessionDB-1.0", true)
 if not lib then return end
@@ -230,6 +230,7 @@ lib:LoadRecipeItems({
 [9945]=7983,
 [9950]=7984,
 [9952]=7985,
+[9957]=7994,
 [9964]=7989,
 [9966]=7991,
 [9970]=7990,
@@ -1687,6 +1688,7 @@ lib:LoadRecipeItems({
 [1293850]=274390,
 [1294014]=274415,
 [1294054]=274424,
+[1294289]=274491,
 [1295805]=274972,
 [1295834]=274977,
 [1297120]=275580,
@@ -2164,7 +2166,6 @@ lib:LoadSyntheticRecipes({
 [9935]={164,7922},
 [9942]={164,7925},
 [9954]={164,7938},
-[9957]={164,7929},
 [9959]={164,7930},
 [9961]={164,7931},
 [9968]={164,7933},

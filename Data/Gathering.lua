@@ -165,7 +165,7 @@ end
 
 function Gather.Gatherers(list)
     local out = {}
-    for _, entry in ipairs(list) do
+    for _, entry in ipairs(ns.Played(list)) do
         for _, prof in ipairs(entry.char.professions or {}) do
             local kind = KIND_OF_LINE[prof.skillLine]
             if kind then out[#out + 1] = { key = entry.key, char = entry.char, prof = prof, kind = kind } end

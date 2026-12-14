@@ -560,7 +560,7 @@ local function HomeBlocks(d)
     local blocks = UI.Blocks()
     blocks:Text(Gold("Your gatherers"), 0, "GameFontNormalLarge")
     local has = {}
-    for _, entry in ipairs(d.list) do
+    for _, entry in ipairs(ns.Played(d.list)) do
         local skills = {}
         for _, prof in ipairs(entry.char.professions or {}) do
             if ns.GATHERING[prof.skillLine] then

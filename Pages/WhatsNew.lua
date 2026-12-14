@@ -9,6 +9,23 @@ ns.WhatsNew = WhatsNew
 -- Newest first; the first version must match the .toc's. No date means not released yet.
 WhatsNew.CHANGES = {
     {
+        version = "0.21.0",
+        date = "2026-12-14",
+        intro = "Characters you no longer play stay out of your suggestions, and deleted characters leave Altisan by themselves.",
+        groups = {
+            { "New", {
+                { "Deleted characters", "a character you deleted disappears from Altisan about a minute after you log in on another one. A chat line tells you. If one stays, right-click it in the sidebar and pick **Forget this character…**." },
+            } },
+            { "Changed", {
+                { "Not played any more", "a character you marked this way is no longer named as someone who needs, learns, makes or gathers anything. That covers item tooltips, Gathering, Shopping, the plan and Next up. What it holds still counts, so Altisan still tells you to mail materials from it." },
+                { "Characters", "a character you no longer play has its name in grey, and its row in the overview is dimmed and last." },
+                { "Next up", "a recipe in the bags of a character you no longer play is offered to a character who can learn it. **Nobody has** lists only professions none of your characters has." },
+                { "Where to learn it", "newer data. Centaur Hoofwarmers is listed with both of its vendors, and recipes changed on December 1 show their new materials. Five recipes the game can no longer make are hidden." },
+                { "Plan to the next rank", "zone levels are updated. Burning Steppes is now 51 to 57." },
+            } },
+        },
+    },
+    {
         version = "0.20.0",
         date = "2026-12-13",
         intro = "The plan now looks past your next rank, and says where to learn each rank. Altisan also moves into the game's own window frame.",

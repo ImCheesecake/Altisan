@@ -24,6 +24,7 @@ end
 
 function OnHand.Items(list)
     local seen, items = {}, {}
+    local learners = ns.Played(list)
     local function Consider(itemID)
         if seen[itemID] then return end
         seen[itemID] = true
@@ -37,7 +38,7 @@ function OnHand.Items(list)
         for _, t in ipairs(wanted) do
             local required
             local best
-            for _, entry in ipairs(list) do
+            for _, entry in ipairs(learners) do
                 for _, prof in ipairs(entry.char.professions or {}) do
                     local scan = prof.skillLine == t.prof and ns.GetProfessionRecipes(entry.char, t.prof)
                     -- Only what the character's own window listed as unlearned: that leaves out

@@ -118,7 +118,7 @@ function ns.ShoppingPlan(list)
     local function Create(key, itemID, rest, nextRound)
         local best
         for _, maker in ipairs(ns.RecipesMaking(itemID)) do
-            for _, entry in ipairs(ns.Bags.CanReach(list, byKey[key].char)) do
+            for _, entry in ipairs(ns.Played(ns.Bags.CanReach(list, byKey[key].char), key)) do
                 local scan = ns.GetProfessionRecipes(entry.char, maker.skillLine)
                 if scan and scan.known[maker.recipeID] then
                     local held = 0
@@ -196,7 +196,7 @@ function ns.ShoppingPlan(list)
                     Tally(n.key).mail = Tally(n.key).mail + 1
                     local pair = o.entry.key .. ">" .. n.key
                     if not mailByPair[pair] then
-                        mailByPair[pair] = { from = ShortName(o.entry.char, o.entry.key), to = ShortName(crafter, n.key), lines = {} }
+                        mailByPair[pair] = { from = ShortName(o.entry.char, o.entry.key), to = ShortName(crafter, n.key), toKey = n.key, lines = {} }
                         table.insert(plan.mail, mailByPair[pair])
                     end
                     table.insert(mailByPair[pair].lines, ("%d × %s%s"):format(got, ItemName(itemID), o.from))

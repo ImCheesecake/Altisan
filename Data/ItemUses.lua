@@ -88,7 +88,7 @@ function Uses.Analyze(itemID, list)
     end
 
     local users, farther, has = {}, {}, {}
-    for _, entry in ipairs(list) do
+    for _, entry in ipairs(ns.Played(list)) do
         for _, prof in ipairs(entry.char.professions or {}) do
             local recipes = byProf[prof.skillLine]
             if recipes then

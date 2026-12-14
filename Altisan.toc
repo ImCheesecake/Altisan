@@ -3,7 +3,7 @@
 ## Notes: Your crafters across all your characters, in one window.
 ## Author: ImCheesecak3
 ## X-License: GPL-3.0
-## Version: 0.20.0
+## Version: 0.21.0
 ## IconTexture: Interface\AddOns\Altisan\Media\Icon
 ## SavedVariables: AltisanDB
 ## OptionalDeps: Auctionator, ForeverCore
@@ -53,6 +53,7 @@ Data\Mail.lua
 Data\MailFill.lua
 Data\Cooldowns.lua
 Data\Ignore.lua
+Data\Roster.lua
 Data\Gathering.lua
 UI\Theme.lua
 UI\Widgets.lua

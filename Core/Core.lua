@@ -38,6 +38,7 @@ local DEFAULTS = {
         items = {},
     },
     notPlayed = {},
+    gone = {},
     tooltips = {
         items = true,
         shiftOnly = false,
@@ -208,6 +209,14 @@ function ns.IsPlayed(key)
     return not (ns.db.notPlayed and ns.db.notPlayed[key])
 end
 
+function ns.Played(list, alsoKey)
+    local out = {}
+    for _, entry in ipairs(list) do
+        if entry.key == alsoKey or ns.IsPlayed(entry.key) then out[#out + 1] = entry end
+    end
+    return out
+end
+
 -- The realm must come from GetNormalizedRealmName.
 function ns.CharacterKey()
     local _, _, fullName = ns.PlayerNames()
@@ -242,6 +251,30 @@ local function Rekey(list, old, new, field)
             end
         end
     end
+end
+
+local function MoveKeys(db, old, new)
+    Rekey(db.tracked, old, new, "recipe")
+    Rekey(db.plans, old, new, "skillLine")
+    for _, byKey in ipairs({ db.questLog, db.notPlayed, db.planRoutes }) do
+        if byKey[new] == nil then byKey[new] = byKey[old] end
+        byKey[old] = nil
+    end
+    for _, other in pairs(db.characters) do
+        for _, scan in pairs(other.recipes or {}) do
+            if scan.listFrom == old then scan.listFrom = new end
+        end
+    end
+    for _, request in pairs(db.requests or {}) do
+        if request.to == old then request.to = new end
+    end
+end
+
+function ns.MoveCharacter(old, new)
+    local db = ns.db
+    if old == new or not db.characters[old] or db.characters[new] then return end
+    db.characters[new], db.characters[old] = db.characters[old], nil
+    MoveKeys(db, old, new)
 end
 
 local OLD_RULESETS = { PvP = "PvP", PvE = "PvE", RPPvP = "RP-PvP", RPPvE = "RP", RP = "RP" }
@@ -281,17 +314,7 @@ function ns.MergeRealmKeys(db)
         if not (twin and twin.ruleset and twin.ruleset ~= char.ruleset) then
             if twin then MergeInto(twin, char) else char.realm, db.characters[new] = "", char end
             db.characters[old] = nil
-            Rekey(db.tracked, old, new, "recipe")
-            Rekey(db.plans, old, new, "skillLine")
-            for _, byKey in ipairs({ db.questLog, db.notPlayed, db.planRoutes }) do
-                if byKey[new] == nil then byKey[new] = byKey[old] end
-                byKey[old] = nil
-            end
-            for _, other in pairs(db.characters) do
-                for _, scan in pairs(other.recipes or {}) do
-                    if scan.listFrom == old then scan.listFrom = new end
-                end
-            end
+            MoveKeys(db, old, new)
         end
     end
 end
@@ -356,6 +379,7 @@ function ns.ScanCharacter()
     char.race = select(2, UnitRace("player"))
     char.sex = UnitSex("player")
     char.lastSeen = time()
+    char.guid = UnitGUID("player")
 
     char.professions = {}
     local slots = { GetProfessions() }
@@ -428,6 +452,7 @@ end
 function handlers.PLAYER_LOGIN()
     MoveOldRecord()
     ns.MergeRealmKeys(ns.db)
+    ns.Roster.AtLogin()
     ns.ScanCharacter()
     ns.CreateMinimapButton()
     ns.CreateSettings()

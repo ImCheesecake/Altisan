@@ -186,7 +186,7 @@ local function InitCharacterEntry(b, data)
     b:SetHeight(EntryHeight(data))
     b.text:SetText((UI.CharacterName(data.key, data.char)))
     b.sub:SetText(data.line)
-    local alpha = ns.IsPlayed(data.key) and 1 or 0.55
+    local alpha = UI.PlayedAlpha(data.key)
     b.text:SetAlpha(alpha)
     b.sub:SetAlpha(alpha)
     b.fill:SetShown(ns.view.character == data.key)

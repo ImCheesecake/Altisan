@@ -98,7 +98,7 @@ function Tip.Lines(itemID, list, withNames)
     for _, t in ipairs(ns.ItemUses.Teaches(itemID) or {}) do
         local name = ns.RecipeName(t.recipe, t.prof)
         local any = false
-        for _, entry in ipairs(list) do
+        for _, entry in ipairs(ns.Played(list)) do
             for _, prof in ipairs(entry.char.professions or {}) do
                 if prof.skillLine == t.prof then
                     any = true

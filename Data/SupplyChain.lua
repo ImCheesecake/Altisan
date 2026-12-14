@@ -66,7 +66,7 @@ local function UserPhrases(list, plan)
     return notes, phrases, byKey
 end
 
-local function Sources(m, list, holdersByLine)
+local function Sources(m, played, holdersByLine)
     local line, skill = GatherLine(m.itemID)
     m.gatherLine, m.nodeSkill = line, skill
     local links = {}
@@ -93,7 +93,7 @@ local function Sources(m, list, holdersByLine)
     m.makers = {}
     local seen = {}
     for _, maker in ipairs(ns.RecipesMaking(m.itemID)) do
-        for _, entry in ipairs(ns.KnownBy(maker.recipeID, maker.skillLine, list)) do
+        for _, entry in ipairs(ns.KnownBy(maker.recipeID, maker.skillLine, played)) do
             if not seen[entry.key] then
                 seen[entry.key] = true
                 m.makers[#m.makers + 1] = entry
@@ -137,8 +137,8 @@ end
 
 function Chain.Make(list, plan)
     local chain = { materials = Merged(plan), sources = {}, users = {} }
-    local holdersByLine = {}
-    for _, p in ipairs(ns.ProfessionHolders(list)) do holdersByLine[p.skillLine] = p.holders end
+    local holdersByLine, played = {}, ns.Played(list)
+    for _, p in ipairs(ns.ProfessionHolders(played)) do holdersByLine[p.skillLine] = p.holders end
     local notes, phrases, byKey = UserPhrases(list, plan)
     local sourceOf, userOf = {}, {}
     local bought = {}
@@ -157,7 +157,7 @@ function Chain.Make(list, plan)
         end
         m.have = ns.Bags.Holders(m.itemID, list)
         m.vendor = bought[m.itemID] and (bought[m.itemID].vendor or bought[m.itemID].favor) and true or false
-        found[m] = Sources(m, list, holdersByLine)
+        found[m] = Sources(m, played, holdersByLine)
         m.step = STEP[m.state] + (m.state == "short" and #(m.gatherers or {}) == 0 and 1 or 0)
     end
     table.sort(chain.materials, function(a, b)

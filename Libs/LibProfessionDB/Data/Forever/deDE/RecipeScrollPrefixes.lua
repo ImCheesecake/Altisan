@@ -29,8 +29,8 @@ lib:LoadRecipeScrollPrefixes({
 -- own header if it would rather -- the builder does not decide that here.
 lib:LoadRecipeScrollPrefixSamples({
 [129]=13,
-[164]=358,
-[165]=457,
+[164]=359,
+[165]=458,
 [171]=120,
 [182]=2,
 [185]=112,

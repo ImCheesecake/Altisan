@@ -489,6 +489,10 @@ function ns.RunChecks()
     end
 
     Add("")
+    Add("19. Which saved characters the game still names (expect named for every living one, including the one you are on)")
+    for _, line in ipairs(ns.Roster.Lines()) do Add("   " .. line) end
+
+    Add("")
     Add("Saved in AltisanDB.checks (the last 5 runs). /reload or log out to write the file.")
     -- Some checks need the bank or a profession window open, so several runs are kept.
     ns.db.checks = ns.db.checks or {}
