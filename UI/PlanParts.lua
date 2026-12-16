@@ -151,9 +151,9 @@ end
 local function LearnHint(plan)
     local from = {}
     for _, step in ipairs(plan.steps) do
-        if step.learn then from[step.learnFrom or "trainer"] = true end
+        if step.learn then from[step.way and "item" or step.learnFrom or "trainer"] = true end
     end
-    if from.vendor and from.trainer then return "Tinted: learn or buy the recipe when you get there." end
+    if from.item or from.vendor and from.trainer then return "Tinted: learn or buy the recipe when you get there." end
     if from.vendor then return "Tinted: buy the recipe from a vendor when you get there." end
     return "Tinted: learn it from a trainer when you get there."
 end
@@ -164,9 +164,7 @@ end
 
 local function RankLineBlocks(blocks, plan, color, redraw, before, expanded)
     local n = ns.SkillPlan.NextRank(plan)
-    local line = n.book and ("Buy and use %s%s."):format(UI.ItemLabel(n.book, redraw), n.price and (", " .. UI.Money(n.price)) or "")
-        or ("Learn %s %s from a %s."):format(ns.RANKS[plan.target + 75], plan.name, n.from)
-    blocks:Text(color((before or "") .. line), 4)
+    blocks:Text(color((before or "") .. ns.SkillPlan.RankLine(plan, n, redraw)), 4)
     local places = n.places
     if expanded == nil then places = { unpack(places, 1, math.min(#places, UI.SHOWN_PLACES)) } end
     if #places > 0 then blocks[#blocks + 1] = { places = places, total = #places, expanded = expanded, gap = 4 } end
@@ -267,7 +265,7 @@ function UI.PlanCardBlocks(blocks, plan, opts)
                 UI.TipLine(tip, SP.StepLine(plan, step, name), "white", true)
                 UI.TipLine(tip, SP.LevelsLine(step), "light")
                 if step.learn then
-                    UI.TipLine(tip, step.learnFrom == "vendor" and "Buy the recipe from a vendor first."
+                    UI.TipLine(tip, step.way and SP.WayLine(step) or step.learnFrom == "vendor" and "Buy the recipe from a vendor first."
                         or "Learn it from a trainer first.", "light")
                 end
                 if hint then UI.TipLine(tip, hint, "light") end
@@ -296,7 +294,7 @@ function UI.PlanSummaryBlocks(blocks, plan, opts)
     end
     if #plan.steps == 0 then
         blocks:Heading(("Plan to %d"):format(plan.target))
-        blocks:Text(UI.Soft(NothingLine(plan.skill)), 4)
+        if SP.FarReaches(plan) then FarBlocks(blocks, plan) else blocks:Text(UI.Soft(NothingLine(plan.skill)), 4) end
         return
     end
     local first = plan.steps[1]
@@ -346,7 +344,9 @@ function UI.PlanPaneBlocks(blocks, plan, opts)
     local learns, odds = Flags(plan)
     if learns then LearnBlocks(blocks, plan, "Recipes to learn") end
     FarBlocks(blocks, plan)
-    if plan.reason == "none" then blocks:Text(UI.Soft(NothingLine(plan.steps[#plan.steps].to)), 6) end
+    if plan.reason == "none" and not ns.SkillPlan.FarReaches(plan) then
+        blocks:Text(UI.Soft(NothingLine(plan.steps[#plan.steps].to)), 6)
+    end
     AtRankBlocks(blocks, plan, opts.redraw, opts.allPlaces == true)
     LaterMaterialBlocks(blocks, opts.later, opts.redraw)
     PlanButton(blocks, plan, 12, true)
@@ -370,7 +370,7 @@ function UI.StepViewBlocks(blocks, plan, i, opts)
     end
     blocks:Text(UI.Light(SP.OddsLine(step)), 6)
     if step.learn then
-        blocks:Heading(step.learn == "now" and "Learn it first" or ("Learn it at %d"):format(step.learn), SP.LearnNote(step, plan.char))
+        blocks:Heading(SP.LearnLabel(step), SP.LearnNote(step, plan.char))
         if opts.places and #opts.places[1] > 0 then
             blocks[#blocks + 1] = { places = opts.places[1], total = opts.places[2], expanded = opts.places[3], gap = 4 }
         end

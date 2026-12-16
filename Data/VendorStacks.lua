@@ -1,5 +1,5 @@
 -- VendorStacks.lua: how many items a merchant sells for LibItemDB's price (Empty Vial: 5 for 20c).
--- From Forever's ItemSparse, build 1.60.1.71346.
+-- From Forever's ItemSparse, build 1.60.1.71427.
 local _, ns = ...
 
 ns.VendorStacks = {

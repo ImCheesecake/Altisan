@@ -127,12 +127,8 @@ function Prices.New(list, key, char, skillLine, scan)
         local items = ns.RecipeTools.tools[index]
         local t
         for _, itemID in ipairs(items) do
-            for _, place in ipairs(ns.Bags.PLACES) do
-                local data = char[place.field]
-                if not t and data and data.items and (data.items[itemID] or 0) > 0 then
-                    t = { itemID = itemID, where = place.field, cost = 0 }
-                end
-            end
+            local where = not t and ns.Bags.Place(char, itemID)
+            if where then t = { itemID = itemID, where = where, cost = 0 } end
         end
         if not t then
             local unit, how, maker = ctx.Unit(items[1], skill, 1, true)

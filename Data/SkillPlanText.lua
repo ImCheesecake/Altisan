@@ -90,8 +90,16 @@ local function HeldLabel(who) return HELD_LABEL[who] or ("Mail from %s"):format(
 
 local function HeldWhere(who, itemID)
     if who == "account" then return "in the account bank" end
-    if HELD_LABEL[who] then return ("in your %s"):format(PLACE_WORDS[who]) end
+    if PLACE_WORDS[who] then return ("in your %s"):format(PLACE_WORDS[who]) end
     return WhereHeld(who, itemID)
+end
+
+local AT_AUCTION = "auction house, about %s"
+
+local function WayWords(way, itemID)
+    if way.how == "held" then return HeldWhere(way.who, itemID) end
+    if way.how == "ah" then return AT_AUCTION:format(UI.RoughMoney(way.cost)) end
+    return ("%s buys it%s"):format(Who(way.who), way.cost > 0 and (", " .. UI.Money(way.cost)) or "")
 end
 
 local function AddCount(t, k1, k2, n)
@@ -124,12 +132,40 @@ function Plan.NextRank(plan)
                  places = ns.Places.ForTrainers((ns.RANK_TRAINERS[plan.skillLine] or {})[plan.target + 75], plan.char) }
     end
     local vendor = ns.Places.Vendors(book, plan.char)
-    return { from = from, at = at, book = book, price = vendor and vendor.price, places = vendor and vendor.places or {} }
+    local places = vendor and vendor.places or {}
+    local walk = #places == 0
+    for _, p in ipairs(places) do walk = walk or not p.mapID or ns.PlanReach.CanReach(plan.char, p.mapID) end
+    local way = plan.ways and plan.ways.Item(book, true, walk, vendor)
+    return { from = from, at = at, book = book, price = vendor and vendor.price, places = places, way = way,
+             traded = not (walk or way) and ns.TradeableRecipes[book] == true }
+end
+
+function Plan.RankLine(plan, rank, redraw)
+    if not rank.book then return ("Learn %s %s from a %s."):format(ns.RANKS[plan.target + 75], plan.name, rank.from) end
+    local book, way = UI.ItemLabel(rank.book, redraw), rank.way
+    if way and way.how == "ah" then
+        return ("Buy and use %s at the auction house, about %s."):format(book, UI.RoughMoney(way.cost))
+    end
+    if way then return (way.how == "held" and "Use %s: it's %s." or "Use %s: %s."):format(book, WayWords(way, rank.book)) end
+    return ("Buy and use %s%s."):format(book, rank.price and (", " .. UI.Money(rank.price)) or "")
+        .. (rank.traded and (" " .. ns.Places.TradedText("book")) or "")
 end
 
 function Plan.LearnSource(step) return step.learnFrom == "vendor" and "from a vendor" or "from a trainer" end
 
+function Plan.LearnLabel(step) return step.learn == "now" and "Learn it first" or ("Learn it at %d"):format(step.learn) end
+
+local function StepWay(step) return WayWords(step.way, ns.RecipeItem(step.recipeID)) end
+
+function Plan.WayLine(step)
+    local way = step.way
+    if way.how == "held" then return ("The recipe is %s."):format(StepWay(step)) end
+    if way.how == "ah" then return "Buy the recipe at the auction house first." end
+    return ("%s buys the recipe from a vendor first."):format(Who(way.who))
+end
+
 function Plan.LearnNote(step, char)
+    if step.way then return StepWay(step) end
     local itemID = step.learnFrom == "vendor" and ns.RecipeItem(step.recipeID)
     local vendor = itemID and ns.Places.Vendors(itemID, char)
     return Plan.LearnSource(step) .. (vendor and vendor.price and (", " .. UI.Money(vendor.price)) or "")
@@ -138,9 +174,9 @@ end
 function Plan.StepNeeds(plan, step, redraw)
     local groups = {}
     if step.learn then
-        groups[#groups + 1] = { label = step.learn == "now" and "Learn it first" or ("Learn it at %d"):format(step.learn),
-                                short = Plan.LearnSource(step) .. (step.learn == "now" and " first" or (" at %d"):format(step.learn)),
-                                learn = true, lines = {} }
+        groups[#groups + 1] = { label = Plan.LearnLabel(step), learn = true, lines = {},
+                                short = step.way and StepWay(step)
+                                    or Plan.LearnSource(step) .. (step.learn == "now" and " first" or (" at %d"):format(step.learn)) }
     end
     if step.learnToMake and #step.learnToMake > 0 then
         local g = { label = "Learn to make", learn = true, lines = {} }
@@ -165,7 +201,7 @@ function Plan.StepNeeds(plan, step, redraw)
             local b = step.buy[itemID]
             local right = not b.unit and "price not known"
                 or b.from == "vendor" and ("sold by vendors, %s"):format(UI.Money(b.unit * b.count))
-                or ("auction house, about %s"):format(UI.RoughMoney(b.unit * b.count))
+                or AT_AUCTION:format(UI.RoughMoney(b.unit * b.count))
             if b.unit then total = total + b.unit * b.count else priced = false end
             g.lines[#g.lines + 1] = { ItemCount(b.count, itemID, redraw), right, itemID, n = b.count,
                                       source = not b.unit and "price not known" or b.from == "vendor" and "vendor" or "auction house" }
@@ -309,14 +345,16 @@ function Plan.NoPriceLine(plan)
 end
 
 function Plan.LearnCells(plan, step)
-    local fee, known = ns.PlanReach.LearnCost(step.recipeID, step.learnFrom, plan.char)
+    local when = UI.Soft(step.learn == "now" and "now" or ("at %d"):format(step.learn))
+    if step.way then return UI.Soft(StepWay(step)), when end
+    local fee, known = Plan.LearnFee(plan, step)
     local from = step.learnFrom == "vendor" and "vendor" or "trainer"
     if fee > 0 then
         from = UI.Soft(from .. ", " .. UI.Money(fee))
     else
         from = UI.Soft(from) .. (known and "" or UI.ColorText(UI.TEXT.muted, ", " .. NO_PRICE))
     end
-    return from, UI.Soft(step.learn == "now" and "now" or ("at %d"):format(step.learn))
+    return from, when
 end
 
 local function LearnToMakeWords(m)
@@ -367,7 +405,17 @@ function Plan.FarLine(plan, o)
     local where = Plan.PlaceName(o.mapID) .. (low and (" (a level %d zone)"):format(low) or "")
     local size = UI.Count(o.crafts, "craft", "crafts")
     if o.reaches > (plan.reached or plan.target) then size = ("reaches %d, %s"):format(o.reaches, size) end
-    return ("%s, from %s in %s: %s."):format(FarNames(plan, o), npc, where, size)
+    local traded = true
+    for _, id in ipairs(o.recipes) do traded = traded and ns.TradeableRecipes[ns.RecipeItem(id) or 0] == true end
+    return ("%s, from %s in %s: %s.%s"):format(FarNames(plan, o), npc, where, size,
+        traded and (" " .. ns.Places.TradedText(UI.Plural(#o.recipes, "recipe", "recipes"))) or "")
+end
+
+function Plan.FarReaches(plan)
+    for _, o in ipairs(plan.far or {}) do
+        if o.reaches > (plan.reached or plan.skill) then return true end
+    end
+    return false
 end
 
 function Plan.FarSaves(o)

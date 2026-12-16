@@ -1,5 +1,6 @@
 -- PlanReach.lua: where a character can learn a recipe for the plan to the next rank: their side's
--- capitals, zones that start at most two levels above them, and places added for them.
+-- capitals, zones that start at most two levels above them, and places added for them. And how a
+-- recipe item reaches them without a trip: someone holds it, the auction house, or an alt buys it.
 
 local _, ns = ...
 local Reach = {}
@@ -80,6 +81,54 @@ function Reach.LearnFrom(recipeID, char)
     end
     if from == "vendor" and not mapped then return nil end
     return from, near or not mapped, far
+end
+
+local function Holder(itemID, char, others)
+    local mine = ns.Bags.Place(char, itemID)
+    if mine or not ns.TradeableRecipes[itemID] then return mine end
+    for _, entry in ipairs(others) do
+        if ns.Bags.Held(entry.char, itemID) > 0 then return entry.key end
+    end
+    local account = ns.db.accountBank and ns.db.accountBank.items
+    return account and (account[itemID] or 0) > 0 and "account" or nil
+end
+
+local function Buyer(vendor, buyers)
+    for _, entry in ipairs(buyers) do
+        for _, p in ipairs(vendor and vendor.places or {}) do
+            if p.mapID and Reach.CanReach(entry.char, p.mapID) then return entry.key end
+        end
+    end
+end
+
+-- Auctionator's prices are the logged-in character's auction house: another side's don't count.
+function Reach.ItemWays(char, key, list)
+    local others = ns.Bags.CanReach(list, char, key)
+    local buyers = ns.Played(others)
+    local sameAuction = ns.Bags.CanMail(ns.CurrentCharacter(), char)
+    local ways = {}
+
+    function ways.Item(itemID, sold, walk, vendor)
+        local who = Holder(itemID, char, others)
+        if who then return { how = "held", who = who, cost = 0 } end
+        if walk or not (sold and ns.TradeableRecipes[itemID]) then return nil end
+        local price = sameAuction and ns.AH.RecentPrice(itemID)
+        local way = price and { how = "ah", cost = price } or nil
+        local buyer = Buyer(vendor, buyers)
+        if buyer and (not way or vendor.price and vendor.price < way.cost) then
+            way = { how = "alt", who = buyer, cost = vendor.price or 0, known = vendor.price ~= nil }
+        end
+        return way
+    end
+
+    function ways.Recipe(recipeID, walk)
+        local itemID = ns.RecipeItem(recipeID)
+        if not itemID then return nil end
+        local sold = ns.RecipeSourceKind(recipeID) == "Vendor" and not ns.Favor.IsRecipe(recipeID)
+        return ways.Item(itemID, sold, walk, sold and ns.Places.Vendors(itemID, char) or nil)
+    end
+
+    return ways
 end
 
 -- A fee not seen yet counts as nothing: the trainer saves it the first time a player talks to one.

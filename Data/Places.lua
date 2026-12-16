@@ -314,15 +314,12 @@ function Places.OnlyText(recipeID, faction)
         text = ("Taught only by %s trainers and quests."):format(faction)
     end
     local itemID = ns.RecipeItem(recipeID)
-    if itemID and C_Item.GetItemInfo then
-        local bind = select(14, C_Item.GetItemInfo(itemID))
-        if bind == nil then
-            C_Item.RequestLoadItemDataByID(itemID)
-        elseif bind ~= 1 then
-            text = text .. " The recipe can be traded: try the auction house."
-        end
-    end
+    if itemID and ns.TradeableRecipes[itemID] then text = text .. " " .. Places.TradedText("recipe") end
     return text
+end
+
+function Places.TradedText(what)
+    return ("The %s can be traded: try the auction house."):format(what)
 end
 
 function Places.CanPin(p)

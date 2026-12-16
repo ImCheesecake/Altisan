@@ -75,6 +75,13 @@ function Bags.Held(char, itemID)
     return n
 end
 
+function Bags.Place(char, itemID)
+    for _, place in ipairs(Bags.PLACES) do
+        local data = char and char[place.field]
+        if data and data.items and (data.items[itemID] or 0) > 0 then return place.field end
+    end
+end
+
 function Bags.InBags(char, itemID)
     return char and char.bags and char.bags.items and char.bags.items[itemID] or 0
 end

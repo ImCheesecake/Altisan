@@ -246,12 +246,13 @@ function ns.ShoppingPlan(list)
         end
         return false
     end
-    local recipeItems = {}
-    local function NeedRecipeItem(key, recipeID)
+    local recipeItems, atAuction = {}, {}
+    local function NeedRecipeItem(key, recipeID, auction)
         local itemID = ns.RecipeItem(recipeID)
         if itemID then
             recipeItems[key] = recipeItems[key] or {}
             recipeItems[key][itemID] = (recipeItems[key][itemID] or 0) + 1
+            atAuction[itemID] = atAuction[itemID] or auction
         end
     end
 
@@ -275,7 +276,9 @@ function ns.ShoppingPlan(list)
             if pr.skillLine == skillPlan.skillLine then prof = pr end
         end
         for _, step in ipairs(skillPlan.steps) do
-            if step.learnFrom == "vendor" then NeedRecipeItem(skillPlan.key, step.recipeID) end
+            if step.learnFrom == "vendor" then
+                NeedRecipeItem(skillPlan.key, step.recipeID, step.way ~= nil and step.way.how == "ah")
+            end
             for _, tool in ipairs(step.tools or {}) do
                 if not tool.where and not tool.maker then
                     buyByItem[tool.itemID] = (buyByItem[tool.itemID] or 0) + 1
@@ -363,7 +366,7 @@ function ns.ShoppingPlan(list)
         local who = {}
         for key in pairs(buyFor[itemID] or {}) do who[#who + 1] = key end
         table.sort(who)
-        local vendor, favor = ns.Places.Vendors(itemID), ns.Favor.IsItem(itemID)
+        local vendor, favor = not atAuction[itemID] and ns.Places.Vendors(itemID) or nil, ns.Favor.IsItem(itemID)
         local buyCount, buyCost = count, nil
         if vendor and not favor then buyCount, buyCost = ns.Places.WholeStacks(vendor, count) end
         table.insert(plan.buy, { itemID = itemID, name = ItemName(itemID), count = count, buyCount = buyCount, buyCost = buyCost,

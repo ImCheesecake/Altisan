@@ -14,7 +14,7 @@ Altisan embeds these libraries unchanged. Each belongs to its authors.
 | ForeverTracker | shortest-path-forever commit 7231cca (2026-11-09), `UI/TrackerQuestie.lua`, `TrackerEqot.lua`, `TrackerLock.lua`, `TrackerOrder.lua`, `TrackerHost.lua` | GPL-3.0-or-later (`LICENSE`) | https://github.com/cjber/shortest-path-forever |
 | GatherLiteNodes | GatherLite commit b8d87b5 (`scripts/nodes.lua`, 2026-11-11), the skill each herb and ore node needs | MIT (`LICENSE`) | https://github.com/Wuild/GatherLite |
 | ForeverDBZones | ForeverDB 0.91.0 (`Data/Zones.lua`, client build 71346, 2026-12-12), each zone's side and level range | GPL-3.0 with an attribution term (`LICENSE.txt`, `NOTICE.txt`, `COPYING.txt`) | https://www.curseforge.com/wow/addons/foreverdb (project 1725334, file 10233221) |
-| QuestieDBForever | QuestieDB commit 52ebcc9 (1.1.14, 2026-12-13), Forever recipe sources, item vendors and their NPCs | GPLv3 (`LICENSE.md`) | https://github.com/Questie/QuestieDB |
+| QuestieDBForever | QuestieDB commit 766b8de (1.1.15, 2026-12-15), Forever recipe sources, item vendors and their NPCs | GPLv3 (`LICENSE.md`) | https://github.com/Questie/QuestieDB |
 
 All three Lib*DB are by Pimptasty (the name in their licences), https://www.curseforge.com/members/pmptasty on CurseForge.
 

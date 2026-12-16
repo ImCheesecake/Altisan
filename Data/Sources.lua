@@ -46,6 +46,15 @@ function ns.RecipeName(recipeID, skillLine)
     return "Recipe " .. recipeID
 end
 
+local function SourceEntries(ids, named)
+    local list = {}
+    for _, id in ipairs(ids) do
+        local npc = named and ns.Places.NPC(id)
+        list[#list + 1] = { id = id, name = npc and npc.name or nil }
+    end
+    return list
+end
+
 local fromQuestie = {}
 local function QuestieSources(recipeID)
     local row = ns.QuestieForever and ns.QuestieForever.sources[recipeID]
@@ -53,18 +62,23 @@ local function QuestieSources(recipeID)
     if not fromQuestie[recipeID] then
         local sources = {}
         for _, kind in ipairs({ "vendor", "drop", "quest" }) do
-            if row[kind] then
-                local list = {}
-                for _, id in ipairs(row[kind]) do
-                    local npc = kind ~= "quest" and ns.Places.NPC(id)
-                    list[#list + 1] = { id = id, name = npc and npc.name or nil }
-                end
-                sources[kind] = list
-            end
+            if row[kind] then sources[kind] = SourceEntries(row[kind], kind ~= "quest") end
         end
         fromQuestie[recipeID] = sources
     end
     return fromQuestie[recipeID]
+end
+
+local function AddMissing(list, extra)
+    local have = {}
+    for _, entry in ipairs(list) do have[entry.id] = true end
+    for _, entry in ipairs(extra) do
+        if not have[entry.id] then
+            have[entry.id] = true
+            list[#list + 1] = entry
+            list.total = list.total and list.total + 1
+        end
+    end
 end
 
 -- The library has the Alliance quartermasters only; QuestieDB has the Horde ones too.
@@ -76,14 +90,7 @@ local function AddQuestie(sources, recipeID)
             for i, entry in ipairs(extra) do list[i] = entry end
             sources[kind] = list
         else
-            local have = {}
-            for _, entry in ipairs(list) do have[entry.id] = true end
-            for _, entry in ipairs(extra) do
-                if not have[entry.id] then
-                    list[#list + 1] = entry
-                    list.total = list.total and list.total + 1
-                end
-            end
+            AddMissing(list, extra)
         end
     end
 end
@@ -106,6 +113,18 @@ local function PatternVendors(recipeID)
     return patternVendors[recipeID] or nil
 end
 
+-- The library can name one side's vendor only (Deneb Walker for the two First Aid manuals); the
+-- item's own vendor lists have the other side's.
+local questieVendors = {}
+local function AddItemVendors(vendors, recipeID)
+    AddMissing(vendors, (PatternVendors(recipeID) or {}).vendor or {})
+    if questieVendors[recipeID] == nil then
+        local itemID = ns.RecipeItem(recipeID)
+        questieVendors[recipeID] = SourceEntries(itemID and ns.QuestieForever and ns.QuestieForever.itemVendors[itemID] or {}, true)
+    end
+    AddMissing(vendors, questieVendors[recipeID])
+end
+
 -- The library's trainer lists come from later expansions: a recipe it lists with vendors too is
 -- only a vendor's on Forever (Spotted Yellowtail is Gikkix's), unless a trainer here listed it.
 function ns.RecipeSources(recipeID)
@@ -113,6 +132,7 @@ function ns.RecipeSources(recipeID)
     local sources = db and db:GetRecipeSources(recipeID)
     if not sources then return QuestieSources(recipeID) or PatternVendors(recipeID) end
     AddQuestie(sources, recipeID)
+    if sources.vendor then AddItemVendors(sources.vendor, recipeID) end
     if sources.trainer and sources.vendor and not TrainerListed(recipeID) then sources.trainer = nil end
     return sources
 end

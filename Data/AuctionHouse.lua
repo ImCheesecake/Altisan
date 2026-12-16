@@ -32,6 +32,12 @@ function AH.GetPrice(itemID)
     return Call("GetAuctionPriceByItemID", itemID)
 end
 
+-- Auctionator gives an age only for an item still in its price history: 21 days by default.
+function AH.RecentPrice(itemID)
+    if Call("GetAuctionAgeByItemID", itemID) == nil then return nil end
+    return AH.GetPrice(itemID)
+end
+
 -- Names, not IDs: Auctionator searches by name.
 function AH.MakeShoppingList(items)
     if not AH.Available() then return false end

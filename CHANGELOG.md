@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.22.0 (2026-12-16)
+
+The plan to the next rank can now use recipes you already hold or can buy at the auction house, and Horde characters see where the First Aid manuals are sold.
+
+### New
+
+- **Plan to the next rank:** the plan can use a recipe sold in a zone your character can't reach yet, if the recipe can be traded. It does so when one of your characters holds it, when Auctionator has a recent price for it, or when another of your characters can reach the vendor. **Recipes to learn** says which: "in your bank", "auction house, about 25s" or who buys it.
+
+### Changed
+
+- **Plan to the next rank:** a recipe that binds when picked up is planned too, once it is in your own bags, bank or mailbox. Under **Farther away**, a place says when its recipes can be traded, and it also shows when the plan has nothing left to make.
+- **First Aid and Cooking:** the line about the Expert book says when the book is in your bags or at the auction house, or that it can be traded.
+- **Where to learn it:** newer data. Three more recipes name what drops them.
+
+### Fixed
+
+- **First Aid:** Horde characters see who sells the Heavy Silk Bandage and Mageweave Bandage manuals, and the plan can use both. It stopped at Silk Bandage before. Some other recipes also list a vendor they were missing.
+
 ## 0.21.0 (2026-12-14)
 
 Characters you no longer play stay out of your suggestions, and deleted characters leave Altisan by themselves.

@@ -38,7 +38,7 @@ local function Chance(c, skill)
 end
 Plan.Chance = Chance
 
-local function Candidates(scan, skillLine, skill, target, char)
+local function Candidates(scan, skillLine, skill, target, char, ways)
     local out = {}
     local function AddCandidate(recipeID, unknown)
         if ns.Ignore.Is(recipeID) then return end
@@ -47,15 +47,16 @@ local function Candidates(scan, skillLine, skill, target, char)
         local yellow, grey = Levels(recipeID, skillLine, scan)
         local learnAt = unknown and ns.RequiredSkill(recipeID, skillLine)
         if not grey or grey <= skill or unknown and not (learnAt and learnAt < target) then return end
-        local from, near, far
+        local from, near, far, way
         if unknown then
             from, near, far = ns.PlanReach.LearnFrom(recipeID, char)
-            if not from then return end
+            way = ways.Recipe(recipeID, from ~= nil and near)
+            if not (from or way) then return end
         end
         local saved = ns.db.recipes[recipeID]
         out[#out + 1] = { recipeID = recipeID, reagents = reagents, yellow = yellow, grey = grey, learnAt = learnAt or nil,
-                          learnFrom = from, near = near ~= false, far = far or {},
-                          learnCost = from and ns.PlanReach.LearnCost(recipeID, from, char) or 0,
+                          learnFrom = from, way = way, near = way ~= nil or near ~= false, far = not way and far or {},
+                          learnCost = way and way.cost or from and ns.PlanReach.LearnCost(recipeID, from, char) or 0,
                           tools = ns.RecipeTools.recipes[recipeID] or {}, item = saved and saved.item }
     end
     for recipeID in pairs(scan.known) do AddCandidate(recipeID, false) end
@@ -250,6 +251,11 @@ local function Followed(route, cands, skill, target)
     return segments
 end
 
+function Plan.LearnFee(plan, step)
+    if step.way then return step.way.cost, step.way.known ~= false end
+    return ns.PlanReach.LearnCost(step.recipeID, step.learnFrom, plan.char)
+end
+
 local function FillSteps(plan, ctx, segments)
     local pools, Left = ctx.pools, ctx.Left
     local spare = {}
@@ -305,7 +311,7 @@ local function FillSteps(plan, ctx, segments)
                        makers = {}, depth = {}, own = {}, tools = {}, learnToMake = {}, yellow = c.yellow, grey = c.grey,
                        learned = c.learnAt == nil,
                        learn = c.learnAt and not plan.learnt[c.recipeID] and (c.learnAt > plan.skill and c.learnAt or "now") or nil }
-        step.learnFrom = step.learn and c.learnFrom or nil
+        step.learnFrom, step.way = step.learn and c.learnFrom or nil, step.learn and c.way or nil
         if c.learnAt then plan.learnt[c.recipeID] = true end
         plan.steps[#plan.steps + 1] = step
         for _, index in ipairs(c.tools) do
@@ -350,7 +356,7 @@ local function FillSteps(plan, ctx, segments)
             if b.unit then plan.cost = plan.cost + b.unit * b.count else plan.unpriced = true end
         end
         if s.learn then
-            local fee, known = ns.PlanReach.LearnCost(s.recipeID, s.learnFrom, plan.char)
+            local fee, known = Plan.LearnFee(plan, s)
             plan.cost = plan.cost + fee
             if not known then plan.noFee[#plan.noFee + 1] = s.recipeID end
         end
@@ -418,7 +424,7 @@ local function FarOptions(plan, prof, list, priced, cands, score)
     return options
 end
 
-local function Begin(key, skillLine)
+local function Begin(list, key, skillLine)
     local char = ns.db.characters[key]
     local prof
     for _, p in ipairs(char and char.professions or {}) do
@@ -428,6 +434,7 @@ local function Begin(key, skillLine)
     local skill, target = prof.skill or 0, prof.maxSkill or 0
     if target <= 0 then return nil end
     local plan = NewPlan(key, char, skillLine, prof)
+    plan.ways = ns.PlanReach.ItemWays(char, key, list)
     if skill >= target then
         plan.reason = "cap"
         plan.rank, plan.nextRank = ns.RANKS[target], ns.RANKS[target + 75]
@@ -439,7 +446,7 @@ local function Begin(key, skillLine)
         return plan
     end
     plan.scan = scan
-    return plan, prof, Candidates(scan, skillLine, skill, target, char)
+    return plan, prof, Candidates(scan, skillLine, skill, target, char, plan.ways)
 end
 
 local function Prices(list, plan)
@@ -462,7 +469,7 @@ local function FollowedRoute(plan, cands)
 end
 
 function Plan.Make(list, key, skillLine)
-    local plan, prof, cands = Begin(key, skillLine)
+    local plan, prof, cands = Begin(list, key, skillLine)
     if not cands then return plan end
     local followed, route = FollowedRoute(plan, cands)
     if not followed then return Replan(list, plan, prof, cands) end
@@ -478,7 +485,7 @@ local function Steps(segments)
 end
 
 function Plan.Recheck(list, key, skillLine)
-    local plan, prof, cands = Begin(key, skillLine)
+    local plan, prof, cands = Begin(list, key, skillLine)
     if not cands then return false end
     local followed, route = FollowedRoute(plan, cands)
     if not followed then return false end
@@ -509,7 +516,7 @@ function Plan.Later(list, plan)
     local learnt, tools = {}, {}
     if #plan.steps > 0 then
         local byID, segments = {}, {}
-        for _, c in ipairs(Candidates(scan, skillLine, plan.skill, plan.target, char)) do byID[c.recipeID] = c end
+        for _, c in ipairs(Candidates(scan, skillLine, plan.skill, plan.target, char, plan.ways)) do byID[c.recipeID] = c end
         for i, s in ipairs(plan.steps) do
             if not byID[s.recipeID] then return plan.later end
             segments[i] = { c = byID[s.recipeID], from = s.from, to = s.to }
@@ -522,9 +529,9 @@ function Plan.Later(list, plan)
     local start = plan.target
     while ns.RANKS[start + 75] do
         local target = start + 75
-        local cands = Candidates(scan, skillLine, start, target, char)
+        local cands = Candidates(scan, skillLine, start, target, char, plan.ways)
         for _, c in ipairs(cands) do
-            if learnt[c.recipeID] then c.learnAt, c.learnFrom, c.learnCost, c.near = nil, nil, 0, true end
+            if learnt[c.recipeID] then c.learnAt, c.learnFrom, c.way, c.learnCost, c.near = nil, nil, nil, 0, true end
         end
         local segments = CheapestRoute(ctx, cands, start, target, Near, nil, ns.Copy(tools))
         local later = NewPlan(plan.key, char, skillLine, { name = plan.name, skill = start, maxSkill = target })
