@@ -47,14 +47,18 @@ function Prices.New(list, key, char, skillLine, scan)
 
     local prices = {}
     function ctx.Price(itemID)
-        if not prices[itemID] then prices[itemID] = { ns.ItemPrice(itemID, char) } end
-        return unpack(prices[itemID])
+        local p = prices[itemID]
+        if not p then
+            p = { ns.ItemPrice(itemID, char) }
+            prices[itemID] = p
+        end
+        return p[1], p[2]
     end
 
     local reach = ns.Played(ns.Bags.CanReach(list, char), key)
     local makers = {}
-    local function Makers(itemID, skill, onlyMe)
-        local id = itemID .. ":" .. skill .. (onlyMe and ":me" or "")
+    local function AllMakers(itemID, onlyMe)
+        local id = onlyMe and -itemID or itemID
         if makers[id] then return makers[id] end
         local out, known = {}, nil
         for _, m in ipairs(ns.RecipesMaking(itemID)) do
@@ -67,10 +71,10 @@ function Prices.New(list, key, char, skillLine, scan)
             if m.skillLine == skillLine and scan.unknown and scan.unknown[m.recipeID] and not ns.Ignore.Is(m.recipeID) then
                 local from, near = ns.PlanReach.LearnFrom(m.recipeID, char)
                 local required = from and near and ns.RequiredSkill(m.recipeID, skillLine)
-                if required and required <= skill then
+                if required then
                     local fee, feeKnown = ns.PlanReach.LearnCost(m.recipeID, from, char)
                     out[#out + 1] = { recipeID = m.recipeID, skillLine = skillLine, key = key, learn = from,
-                                      fee = fee, feeKnown = feeKnown }
+                                      required = required, fee = fee, feeKnown = feeKnown }
                 end
             end
         end
@@ -79,10 +83,20 @@ function Prices.New(list, key, char, skillLine, scan)
         return out
     end
 
+    local function Makers(itemID, skill, onlyMe)
+        local out = {}
+        for _, m in ipairs(AllMakers(itemID, onlyMe)) do
+            if not m.required or m.required <= skill then out[#out + 1] = m end
+        end
+        return out
+    end
+
+    -- Asked for every material at every skill point: a number as the key, since a text is made anew
+    -- each time.
     local units = {}
     function ctx.Unit(itemID, skill, depth, onlyMe)
         depth = depth or 1
-        local id = itemID .. ":" .. skill .. ":" .. depth .. (onlyMe and ":me" or "")
+        local id = ((itemID * 1000 + skill) * 10 + depth) * 2 + (onlyMe and 1 or 0)
         local u = units[id]
         if not u then
             local price, from = ctx.Price(itemID)

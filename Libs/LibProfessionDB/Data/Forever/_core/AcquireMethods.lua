@@ -6,7 +6,7 @@
 -- teaches these and no source database lists them.
 --
 -- Value 0 is OMITTED, not zero: it is the default and the large majority.
--- build 1.60.1.71346 - 2517 recipes, distribution {'0': 2480, '1': 33, '3': 4}
+-- build 1.60.1.71542 - 2523 recipes, distribution {'0': 2486, '1': 33, '3': 4}
 
 local lib = LibStub and LibStub("LibProfessionDB-1.0", true)
 if not lib then return end

@@ -9,6 +9,25 @@ ns.WhatsNew = WhatsNew
 -- Newest first; the first version must match the .toc's. No date means not released yet.
 WhatsNew.CHANGES = {
     {
+        version = "0.22.1",
+        date = "2026-12-20",
+        intro = "Opening a plan no longer freezes the game, and recipes are up to date with the newest game build.",
+        groups = {
+            { "New", {
+                { "Plan to the next rank", "the plan card beside the profession window now has the **Make a new plan** button too. It works the plan out again from your current skill and materials." },
+            } },
+            { "Changed", {
+                { "Recipes", "updated materials for 217 recipes, including the potions, elixirs and flasks that need fewer herbs since December 11. 70 Tailoring and Leatherworking recipes show the lower skill Forever's trainers ask for." },
+                { "Where to learn it", "more vendors, and five more recipes name what drops them." },
+                { "Plan to the next rank", "zone levels are updated. Burning Steppes is now 52 to 59." },
+            } },
+            { "Fixed", {
+                { "Plan to the next rank", "opening the plan no longer freezes the game for a second." },
+                { "Where to learn it", "Smoked Sagefish and Sagefish Delight no longer list the same vendor twice." },
+            } },
+        },
+    },
+    {
         version = "0.22.0",
         date = "2026-12-16",
         intro = "The plan to the next rank can now use recipes you already hold or can buy at the auction house, and Horde characters see where the First Aid manuals are sold.",

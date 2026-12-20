@@ -6,7 +6,7 @@
 -- Credits section of README.md. No client signal reveals this.
 --
 -- 275 never-implemented recipes for this expansion; 275 of them
--- are in the 2517 recipes this version ships. The rest are kept anyway, so
+-- are in the 2523 recipes this version ships. The rest are kept anyway, so
 -- adding recipes later cannot silently un-hide one.
 
 local lib = LibStub and LibStub("LibProfessionDB-1.0", true)
@@ -293,5 +293,5 @@ lib:LoadHiddenRecipes({
 -- 23 of the above are not Forever's own data: AllTheThings has no
 -- Forever catalog, so they are Vanilla's list for the spells Forever ships.
 -- The other 252 are Forever's own: each crafts an item that is in
--- neither ItemSparse at build 1.60.1.71346 nor the item walk of the live client.
+-- neither ItemSparse at build 1.60.1.71427 nor the item walk of the live client.
 lib:LoadBorrowed("hidden", "Vanilla", {2671,7636,8366,8368,8778,9942,10550,12062,12063,12068,12083,12087,12090,16660,16960,16965,16967,16980,16986,16987,17579,28327,30021})

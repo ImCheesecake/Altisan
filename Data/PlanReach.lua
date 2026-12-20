@@ -67,20 +67,13 @@ function Reach.LearnFrom(recipeID, char)
     local kind = ns.RecipeSourceKind(recipeID)
     if kind ~= "Trainer" and (kind ~= "Vendor" or ns.Favor.IsRecipe(recipeID)) then return nil end
     local from = kind == "Trainer" and "trainer" or "vendor"
-    local near, far, mapped, seen = false, {}, false, {}
-    for _, p in ipairs((ns.Places.ForRecipe(recipeID, char))) do
-        if p.kind == from and p.mapID then
-            mapped = true
-            if Reach.CanReach(char, p.mapID) then
-                near = true
-            elseif not seen[p.mapID] then
-                seen[p.mapID] = true
-                far[#far + 1] = p.mapID
-            end
-        end
+    local maps = ns.Places.Maps(recipeID, from, char)
+    if from == "vendor" and #maps == 0 then return nil end
+    local near, far = #maps == 0, {}
+    for _, mapID in ipairs(maps) do
+        if Reach.CanReach(char, mapID) then near = true else far[#far + 1] = mapID end
     end
-    if from == "vendor" and not mapped then return nil end
-    return from, near or not mapped, far
+    return from, near, far
 end
 
 local function Holder(itemID, char, others)
@@ -108,12 +101,13 @@ function Reach.ItemWays(char, key, list)
     local sameAuction = ns.Bags.CanMail(ns.CurrentCharacter(), char)
     local ways = {}
 
-    function ways.Item(itemID, sold, walk, vendor)
+    function ways.Item(itemID, sold, walk)
         local who = Holder(itemID, char, others)
         if who then return { how = "held", who = who, cost = 0 } end
         if walk or not (sold and ns.TradeableRecipes[itemID]) then return nil end
         local price = sameAuction and ns.AH.RecentPrice(itemID)
         local way = price and { how = "ah", cost = price } or nil
+        local vendor = ns.Places.Vendors(itemID, char)
         local buyer = Buyer(vendor, buyers)
         if buyer and (not way or vendor.price and vendor.price < way.cost) then
             way = { how = "alt", who = buyer, cost = vendor.price or 0, known = vendor.price ~= nil }
@@ -125,7 +119,7 @@ function Reach.ItemWays(char, key, list)
         local itemID = ns.RecipeItem(recipeID)
         if not itemID then return nil end
         local sold = ns.RecipeSourceKind(recipeID) == "Vendor" and not ns.Favor.IsRecipe(recipeID)
-        return ways.Item(itemID, sold, walk, sold and ns.Places.Vendors(itemID, char) or nil)
+        return ways.Item(itemID, sold, walk)
     end
 
     return ways
@@ -138,6 +132,6 @@ function Reach.LearnCost(recipeID, from, char)
         return fee or 0, fee ~= nil
     end
     local item = ns.RecipeItem(recipeID)
-    local vendor = item and ns.Places.Vendors(item, char)
-    return vendor and vendor.price or 0, vendor ~= nil and vendor.price ~= nil
+    local price = item and ns.Places.Price(item, char)
+    return price or 0, price ~= nil
 end

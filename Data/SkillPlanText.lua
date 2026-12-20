@@ -135,7 +135,7 @@ function Plan.NextRank(plan)
     local places = vendor and vendor.places or {}
     local walk = #places == 0
     for _, p in ipairs(places) do walk = walk or not p.mapID or ns.PlanReach.CanReach(plan.char, p.mapID) end
-    local way = plan.ways and plan.ways.Item(book, true, walk, vendor)
+    local way = plan.ways and plan.ways.Item(book, true, walk)
     return { from = from, at = at, book = book, price = vendor and vendor.price, places = places, way = way,
              traded = not (walk or way) and ns.TradeableRecipes[book] == true }
 end
@@ -167,8 +167,8 @@ end
 function Plan.LearnNote(step, char)
     if step.way then return StepWay(step) end
     local itemID = step.learnFrom == "vendor" and ns.RecipeItem(step.recipeID)
-    local vendor = itemID and ns.Places.Vendors(itemID, char)
-    return Plan.LearnSource(step) .. (vendor and vendor.price and (", " .. UI.Money(vendor.price)) or "")
+    local price = itemID and ns.Places.Price(itemID, char)
+    return Plan.LearnSource(step) .. (price and (", " .. UI.Money(price)) or "")
 end
 
 function Plan.StepNeeds(plan, step, redraw)
@@ -417,6 +417,8 @@ function Plan.FarReaches(plan)
     end
     return false
 end
+
+function Plan.NothingHelps(plan) return not plan.farPending and not Plan.FarReaches(plan) end
 
 function Plan.FarSaves(o)
     return o.saves and o.saves > 0 and ("saves about %s"):format(UI.RoughMoney(o.saves)) or nil

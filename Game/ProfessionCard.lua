@@ -122,8 +122,8 @@ local function PlanCardBlocks(plan, onTop)
             Card.Refresh()
         end,
         onOpen = function()
-            ns.ShowWindow()
             ns.ShowPlan(key, plan.skillLine)
+            ns.ShowWindow()
         end,
         rowHint = function(step) return Learned(step) and "Click to open it in the profession window." or nil end,
         onStep = function(step)

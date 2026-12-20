@@ -108,7 +108,7 @@ local function KeepError(message, stack)
 end
 
 -- LibStub hands every addon the newest copy loaded, which may not be the one in our folder.
-ns.LIBS = { "LibProfessionDB", "LibQuestDB", "LibItemDB", LibProfessionDB = 14, LibQuestDB = 26, LibItemDB = 54 }
+ns.LIBS = { "LibProfessionDB", "LibQuestDB", "LibItemDB", LibProfessionDB = 14, LibQuestDB = 26, LibItemDB = 57 }
 ns.OPTIONAL_ADDONS = { "Auctionator", "ForeverCore" }
 
 function ns.DropOldErrors(db, version)
@@ -196,9 +196,12 @@ local redraws = {}
 function ns.OnRefresh(redraw) redraws[#redraws + 1] = redraw end
 function ns.OnDataChange(fn) ns.OnRefresh(function(layoutOnly) if not layoutOnly then fn() end end) end
 ns.dataStamp = 0
-function ns.RefreshWindow(layoutOnly)
-    if not layoutOnly then ns.dataStamp = ns.dataStamp + 1 end
+function ns.Redraw(layoutOnly)
     for _, redraw in ipairs(redraws) do redraw(layoutOnly) end
+end
+function ns.RefreshWindow()
+    ns.dataStamp = ns.dataStamp + 1
+    ns.Redraw()
 end
 
 function ns.OpenSettings()
@@ -399,7 +402,6 @@ function ns.ScanCharacter()
     end
 
     ns.ReadKnownAtLogin()
-    ns.ItemUses.Forget()
     ns.RefreshWindow()
 end
 
@@ -491,6 +493,8 @@ function handlers.TRAINER_UPDATE() ns.Trainers.Read() end
 function handlers.TRAINER_CLOSED() ns.Trainers.PutFiltersBack() end
 function handlers.MERCHANT_SHOW() ns.Merchant.Read() end
 function handlers.MERCHANT_UPDATE() ns.Merchant.Read() end
+-- Auctionator's prices change there.
+function handlers.AUCTION_HOUSE_CLOSED() ns.RefreshWindow() end
 function handlers.MAIL_SHOW() ns.Mail.OnShow() end
 function handlers.MAIL_INBOX_UPDATE() ns.Mail.Read() end
 function handlers.MAIL_CLOSED() ns.Mail.OnClosed() end

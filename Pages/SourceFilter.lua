@@ -20,11 +20,10 @@ function Source.Matches(recipeID, char)
     return not pick or ns.RecipeSourceKeys(recipeID, char)[pick] == true
 end
 
-function Source.NewTally(char)
-    local tally = { all = 0 }
-    function tally:Count(recipeID)
-        self.all = self.all + 1
-        for key in pairs(ns.RecipeSourceKeys(recipeID, char)) do self[key] = (self[key] or 0) + 1 end
+function Source.Tally(recipeIDs, char)
+    local tally = { all = #recipeIDs }
+    for _, recipeID in ipairs(recipeIDs) do
+        for key in pairs(ns.RecipeSourceKeys(recipeID, char)) do tally[key] = (tally[key] or 0) + 1 end
     end
     return tally
 end

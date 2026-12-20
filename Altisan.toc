@@ -3,7 +3,7 @@
 ## Notes: Your crafters across all your characters, in one window.
 ## Author: ImCheesecak3
 ## X-License: GPL-3.0
-## Version: 0.22.0
+## Version: 0.22.1
 ## IconTexture: Interface\AddOns\Altisan\Media\Icon
 ## SavedVariables: AltisanDB
 ## OptionalDeps: Auctionator, ForeverCore
@@ -26,6 +26,7 @@ Libs\GatherLiteNodes\GatherLiteNodes.lua
 Libs\ForeverDBZones\Zones.lua
 
 Core\Core.lua
+Core\Slices.lua
 # The shared quest tracker column (after Core.lua: it reads ns.L and ns.TrackerHostSettings).
 # ForeverCore, when installed, loads first (OptionalDeps) and draws it instead.
 Libs\ForeverTracker\TrackerQuestie.lua

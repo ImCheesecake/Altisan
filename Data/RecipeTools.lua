@@ -1,5 +1,5 @@
 -- RecipeTools.lua: the tools a recipe needs and keeps (Crude Scope: an Arclight Spanner), each the items that count.
--- From Forever's SkillLineAbility, SpellTotems, TotemCategory and ItemSparse, build 1.60.1.71427.
+-- From Forever's SkillLineAbility, SpellTotems, TotemCategory and ItemSparse, build 1.60.1.71542.
 local _, ns = ...
 
 ns.RecipeTools = {

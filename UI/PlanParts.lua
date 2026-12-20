@@ -116,6 +116,11 @@ function UI.StepBar(parent)
     return f
 end
 
+local function NewPlanButton(plan)
+    return { label = "Make a new plan", onClick = function() ns.SkillPlan.Forget(plan.key, plan.skillLine) end,
+             tip = "Replaces this plan with one from your skill and what your characters hold now." }
+end
+
 local function PlanButton(blocks, plan, gap, remake)
     local SP = ns.SkillPlan
     local tracked = SP.Tracked(plan.key, plan.skillLine) ~= nil
@@ -127,10 +132,7 @@ local function PlanButton(blocks, plan, gap, remake)
             or ("Puts every step's materials on the Shopping page: who can mail what to %s, what to make first and what to buy.")
                 :format(UI.CharName(plan.char, plan.key)),
     } }
-    if remake then
-        buttons[2] = { label = "Make a new plan", onClick = function() SP.Forget(plan.key, plan.skillLine) end,
-                       tip = "Replaces this plan with one from your skill and what your characters hold now." }
-    end
+    if remake then buttons[2] = NewPlanButton(plan) end
     blocks:Buttons(buttons, gap)
 end
 
@@ -275,8 +277,8 @@ function UI.PlanCardBlocks(blocks, plan, opts)
     PlanToDoBlocks(blocks, plan, opts.redraw, BeforeStartBlocks(blocks, plan, opts.redraw))
     FarBlocks(blocks, plan)
     if odds then OddsNote(blocks) end
-    if ns.SkillPlan.Remade(plan) == "auto" then RemadeText(blocks, plan) end
-    blocks:Buttons({ open }, 8)
+    RemadeText(blocks, plan)
+    blocks:Buttons({ open, NewPlanButton(plan) }, 8)
 end
 
 function UI.PlanSummaryBlocks(blocks, plan, opts)
@@ -294,7 +296,7 @@ function UI.PlanSummaryBlocks(blocks, plan, opts)
     end
     if #plan.steps == 0 then
         blocks:Heading(("Plan to %d"):format(plan.target))
-        if SP.FarReaches(plan) then FarBlocks(blocks, plan) else blocks:Text(UI.Soft(NothingLine(plan.skill)), 4) end
+        if SP.NothingHelps(plan) then blocks:Text(UI.Soft(NothingLine(plan.skill)), 4) else FarBlocks(blocks, plan) end
         return
     end
     local first = plan.steps[1]
@@ -344,7 +346,7 @@ function UI.PlanPaneBlocks(blocks, plan, opts)
     local learns, odds = Flags(plan)
     if learns then LearnBlocks(blocks, plan, "Recipes to learn") end
     FarBlocks(blocks, plan)
-    if plan.reason == "none" and not ns.SkillPlan.FarReaches(plan) then
+    if plan.reason == "none" and ns.SkillPlan.NothingHelps(plan) then
         blocks:Text(UI.Soft(NothingLine(plan.steps[#plan.steps].to)), 6)
     end
     AtRankBlocks(blocks, plan, opts.redraw, opts.allPlaces == true)

@@ -42,6 +42,7 @@ end
 
 local function RememberRecipe(recipeID, info, category, skillLine)
     local entry = ns.db.recipes[recipeID]
+    local before = ns.Copy(entry)
     if not entry then
         entry = {}
         ns.db.recipes[recipeID] = entry
@@ -63,6 +64,12 @@ local function RememberRecipe(recipeID, info, category, skillLine)
 
     -- Hotfixes change reagents on the server.
     if not readThisSession[recipeID] then ReadSchematic(recipeID, entry) end
+    return not ns.SameValues(before, entry)
+end
+
+local function SameScan(a, b)
+    return a ~= nil and a.scanned ~= nil and a.skill == b.skill and a.maxSkill == b.maxSkill
+        and ns.SameValues(a.known, b.known) and ns.SameValues(a.unknown, b.unknown) and ns.SameValues(a.order, b.order)
 end
 
 local function ShownProfession()
@@ -142,6 +149,7 @@ function ns.ScanOpenProfession()
 
     local categories = {}
     local known, unknown, order = {}, {}, {}
+    local changed = false
 
     local lines = { [line] = true, [parent] = true, [base.professionID] = true }
 
@@ -150,7 +158,7 @@ function ns.ScanOpenProfession()
         if info and not info.isDummyRecipe and not ns.IsHiddenRecipe(recipeID, info.categoryID)
             and BelongsTo(recipeID, info.categoryID, lines, categories) then
             local category = CategoryOf(info.categoryID, categories)
-            RememberRecipe(recipeID, info, category, parent)
+            changed = RememberRecipe(recipeID, info, category, parent) or changed
             RememberCategory(info.categoryID, categories)
             table.insert(order, recipeID)
             if info.learned then
@@ -170,7 +178,8 @@ function ns.ScanOpenProfession()
 
     local char = ns.CurrentCharacter()
     char.recipes = char.recipes or {}
-    char.recipes[parent] = {
+    local before = char.recipes[parent]
+    local scan = {
         name = child.parentProfessionName or base.professionName,
         skillLine = parent,
         line = line,
@@ -181,12 +190,16 @@ function ns.ScanOpenProfession()
         skill = child.skillLevel,
         maxSkill = child.maxSkillLevel,
     }
+    char.recipes[parent] = scan
     ns.Cooldowns.FromScan(char, parent, known)
 
     ns.FillLoginListsFrom(parent)
-    ns.ItemUses.Forget()
-    ns.ForgetMakers()
-    ns.RefreshWindow()
+    if changed then
+        ns.ItemUses.Forget()
+        ns.ForgetMakers()
+    end
+    -- The window sends its list again after every craft and item that loads, mostly the same one.
+    if changed or not SameScan(before, scan) then ns.RefreshWindow() else ns.Redraw() end
 end
 
 function ns.ProfessionDebugLines()

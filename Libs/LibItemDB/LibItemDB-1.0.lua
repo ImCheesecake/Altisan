@@ -36,7 +36,7 @@
 --       local copper, why = DB:GetPrice(13468, "minBuyout")  -- Price/Sources.lua: value + provenance
 --   end
 
-local MAJOR, MINOR = "LibItemDB-1.0", 54
+local MAJOR, MINOR = "LibItemDB-1.0", 57
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end   -- a same-or-newer version is already loaded
 
@@ -287,8 +287,11 @@ lib.srcInstKind = lib.srcInstKind or {}
 lib.srcInstLevels = lib.srcInstLevels or {}
 lib.srcInstAvail = lib.srcInstAvail or {}
 lib.srcEncKind = lib.srcEncKind or {}
+lib.encGameID = lib.encGameID or {}
+lib.encDisplay = lib.encDisplay or {}
 lib.relGateItem = lib.relGateItem or {}
 lib.relGateFaction = lib.relGateFaction or {}
+lib.relGateQuest = lib.relGateQuest or {}
 lib.srcEncName  = lib.srcEncName  or {}
 -- dropRate: [itemID] = "encID:percent,encID:percent" -- how LIKELY the boss is to drop the
 -- item, as a percent (33 means 33%). Same encounter key as srcItems, so a GetSources row can
@@ -365,7 +368,7 @@ lib._noThreatSpecs = {
     [2]  = { protection = true, holy = true, default = true },
     [5]  = { default = true, discipline = true, holy = true },
     [7]  = { tank = true, restoration = true },
-    [11] = { feral_tank = true, restoration = true },
+    [11] = { feral_tank = true, guardian = true, restoration = true },
 }
 -- scoreModel: [source][classID][spec] = { usePremium, hitsPerSec, castsPerSec,
 --   epPerRawDPS, epPerHPS } - OUR (MIT) scoring-model constants that the licensed
@@ -2119,6 +2122,54 @@ function lib:GetEncounterKind(encounterID)
     return id and self.srcEncKind[id] or nil
 end
 
+function lib:GetEncounterName(encounterID)
+    local id = tonumber(encounterID)
+    return id and self.srcEncName[id] or nil
+end
+
+function lib:LoadEncounterGameIDs(t)
+    if type(t) ~= "table" then return end
+    for idStr, packed in pairs(t) do
+        local id = tonumber(idStr)
+        if id and type(packed) == "string" then
+            local keys = {}
+            for encStr in packed:gmatch("[^,]+") do
+                local e = tonumber(encStr)
+                if e then keys[#keys + 1] = e end
+            end
+            if #keys > 0 then self.encGameID[id] = keys end
+        end
+    end
+end
+
+function lib:GetEncounterByGameID(dungeonEncounterID)
+    local id = tonumber(dungeonEncounterID)
+    local keys = id and self.encGameID[id]
+    if not keys then return nil end
+    if #keys == 1 then return keys[1] end
+    local out = {}
+    for i, e in ipairs(keys) do out[i] = e end
+    return out
+end
+
+function lib:LoadEncounterDisplays(t)
+    if type(t) ~= "table" then return end
+    for idStr, display in pairs(t) do
+        local id = tonumber(idStr)
+        if id and type(display) == "number" and display > 0 then self.encDisplay[id] = display end
+    end
+end
+
+function lib:GetEncounterDisplayID(encounterID)
+    local id = tonumber(encounterID)
+    return id and self.encDisplay[id] or nil
+end
+
+function lib:GetInstanceName(instanceKey)
+    if instanceKey == nil then return nil end
+    return self.srcInstName[instanceKey] or self.srcInstName[tonumber(instanceKey) or instanceKey]
+end
+
 -- The organizing axis: array of { key, name, bosses, source }, sorted by name.
 function lib:GetInstances()
     local out = {}
@@ -2178,6 +2229,20 @@ function lib:LoadReleaseGates(t)
             self.relGateFaction[name] = tonumber(key) or key
         end
     end
+    if type(t.quests) == "table" then
+        for id, key in pairs(t.quests) do
+            local qid = tonumber(id)
+            if qid then self.relGateQuest[qid] = tonumber(key) or key end
+        end
+    end
+end
+
+function lib:IsQuestReleased(questID)
+    local id = tonumber(questID)
+    if not id or not next(self.srcInstAvail) then return nil end
+    local gate = self.relGateQuest[id]
+    if gate == nil then return nil end
+    return self.srcInstAvail[gate]
 end
 
 function lib:HasReleaseData()

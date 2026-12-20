@@ -68,7 +68,7 @@ function ns.ShowCharacter(key, profession, recipeID)
     ns.view.section = nil
     ns.view.profession = profession
     Opened("recipes", recipeID)
-    ns.RefreshWindow()
+    ns.Redraw()
 end
 
 function ns.ShowPlan(key, profession)
@@ -80,7 +80,7 @@ function ns.ShowSection(section, ...)
     ns.view.character = nil
     ns.view.section = section
     Opened(section or "overview", ...)
-    ns.RefreshWindow()
+    ns.Redraw()
 end
 
 local SECTIONS = {
@@ -331,17 +331,17 @@ local function CreateWindow()
     -- OnSizeChanged fires every frame while dragging, so it only re-lays out; letting go rebuilds.
     frame:SetResizable(true)
     frame:SetResizeBounds(MIN_WIDTH, MIN_HEIGHT, MAX_WIDTH, MAX_HEIGHT)
-    frame:SetScript("OnSizeChanged", function() ns.RefreshWindow(true) end)
+    frame:SetScript("OnSizeChanged", function() ns.Redraw(true) end)
     local grip = CreateFrame("Button", nil, frame, "PanelResizeButtonTemplate")
     grip:SetPoint("BOTTOMRIGHT", -style.grip, style.grip)
     grip:SetFrameLevel(frame:GetFrameLevel() + 10)
     grip:Init(frame, MIN_WIDTH, MIN_HEIGHT, MAX_WIDTH, MAX_HEIGHT)
     grip.resizeStoppedCallback = function()
         ns.db.window.width, ns.db.window.height = frame:GetSize()
-        ns.RefreshWindow()
+        ns.Redraw()
     end
 
-    frame:SetScript("OnShow", function() ns.RefreshWindow() end)
+    frame:SetScript("OnShow", function() ns.Redraw() end)
     frame:Hide()
     ns.ApplyWindowScale()
     UI.RoundToPixels(frame)
@@ -388,7 +388,7 @@ function ns.SetWindowSize(width, height)
         height = math.min(math.max(height, MIN_HEIGHT), MAX_HEIGHT)
         frame:SetSize(width, height)
         ns.db.window.width, ns.db.window.height = width, height
-        if frame:IsShown() then ns.RefreshWindow() else frame:Show() end
+        if frame:IsShown() then ns.Redraw() else frame:Show() end
     end
     local w, h = frame:GetSize()
     -- A UI unit is 768 / screen height pixels at scale 1.

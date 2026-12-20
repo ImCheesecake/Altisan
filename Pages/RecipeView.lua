@@ -525,7 +525,9 @@ local function OpenPlan(prof)
         return nil
     end
     local plan = ns.SkillPlan.Cached(listed, currentKey, prof.skillLine)
-    if plan and (#plan.steps > 0 or #ns.SkillPlan.Later(listed, plan) > 0) then return plan end
+    local later, pending = {}, false
+    if plan then later, pending = ns.SkillPlan.Later(listed, plan) end
+    if plan and (#plan.steps > 0 or #later > 0 or pending) then return plan end
     ns.view.plan = nil
 end
 
@@ -894,8 +896,7 @@ function View.RefreshList()
     local statsTicked = #StatFilter.Selected() > 0
     local present, statCounts, shownCount = {}, {}, 0
     local tally = SlotFilter.NewTally()
-    local SourceFilter = ns.SourceFilter
-    local sources = SourceFilter.NewTally(currentChar)
+    local SourceFilter, forSources = ns.SourceFilter, {}
     local counts = { use = 0, all = 0, learned = 0, canlearn = 0, needskill = 0 }
     local summary = { ready = {}, needMaterials = 0, learnable = {} }
     local open, picked = ns.view.openRecipe, nil
@@ -954,7 +955,7 @@ function View.RefreshList()
                     for key in pairs(itemStats or {}) do present[key] = true end
                     local slot, armor = SlotFilter.Info(itemID)
                     tally:See(slot, armor)
-                    if recipe and passesFilter then sources:Count(recipeID) end
+                    if recipe and passesFilter then forSources[#forSources + 1] = recipeID end
                     local passesOthers = recipe and passesFilter and passesSearch and SourceFilter.Matches(recipeID, currentChar)
                         and StatFilter.Matches(itemStats)
                     if passesOthers then tally:Count(slot, armor) end
@@ -1025,7 +1026,7 @@ function View.RefreshList()
         SourceFilter.Hide()
         panel.chips = StatFilter.Hide(SlotFilter.Hide({}))
     else
-        if SourceFilter.Update(sources) then return View.RefreshList() end
+        if SourceFilter.Update(SourceFilter.Tally(forSources, currentChar)) then return View.RefreshList() end
         panel.chips = StatFilter.Update(present, statCounts, SlotFilter.Update(tally, prof and prof.name, {}))
     end
     PlaceDropdowns(ListWidth())

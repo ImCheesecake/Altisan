@@ -65,17 +65,21 @@ local function Candidates(scan, skillLine, skill, target, char, ways)
     return out
 end
 
+local craftsFor = {}
 local function Crafts(c)
-    if not c.crafts then
-        c.crafts = {}
+    local id = c.yellow * 1000 + c.grey
+    local crafts = craftsFor[id]
+    if not crafts then
+        crafts = {}
+        craftsFor[id] = crafts
         local sum = 0
         for p = 0, c.grey do
-            c.crafts[p] = sum
+            crafts[p] = sum
             local chance = Chance(c, p)
             if chance > 0 then sum = sum + 1 / chance end
         end
     end
-    return c.crafts
+    return crafts
 end
 
 local function EachParent(label, each)
@@ -85,9 +89,17 @@ local function EachParent(label, each)
     end
 end
 
-local function Avail(ctx, label, itemID)
-    local n = ctx.Held(itemID)
-    EachParent(label, function(l) n = n - (l.used[itemID] or 0) + (l.made[itemID] or 0) end)
+-- The search asks this for every material at every skill point: no function made per call.
+local function Avail(held, ctx, label, itemID)
+    local n = held[itemID]
+    if not n then
+        n = ctx.Held(itemID)
+        held[itemID] = n
+    end
+    while label and label.c do
+        n = n - (label.used[itemID] or 0) + (label.made[itemID] or 0)
+        label = label.parent
+    end
     return math.max(0, n)
 end
 
@@ -95,7 +107,7 @@ local function AlreadyLearned(label, recipeID)
     return EachParent(label, function(l) return l.c.recipeID == recipeID or l.learnt[recipeID] end)
 end
 
-local function Going(ctx, label, c, s)
+local function Going(held, ctx, label, c, s)
     local fixed = STEP + (c.learnAt and not AlreadyLearned(label, c.recipeID) and c.learnCost + ns.PlanPrices.TRIP or 0)
     local tools = label.tools
     for _, index in ipairs(c.tools) do
@@ -112,15 +124,17 @@ local function Going(ctx, label, c, s)
     for i, r in ipairs(c.reagents) do
         local unit, how, maker = ctx.Unit(r[1], s)
         local learn = how == "learn" and not AlreadyLearned(label, maker.recipeID)
-        mats[i] = { itemID = r[1], per = r[2], avail = Avail(ctx, label, r[1]), unit = unit,
+        mats[i] = { itemID = r[1], per = r[2], avail = Avail(held, ctx, label, r[1]), unit = unit,
                     fee = learn and maker.fee + ns.PlanPrices.TRIP or 0, learnt = learn and maker.recipeID or nil }
     end
     local crafts = Crafts(c)
+    local base, before, count = label.cost + fixed, crafts[s], #mats
     local going = {}
     function going.Cost(e)
-        local n = crafts[e] - crafts[s]
-        local cost = label.cost + fixed + n * CRAFT + (e - s <= SHORT and SHORT_COST or 0)
-        for _, m in ipairs(mats) do
+        local n = crafts[e] - before
+        local cost = base + n * CRAFT + (e - s <= SHORT and SHORT_COST or 0)
+        for i = 1, count do
+            local m = mats[i]
             local short = m.per * n - m.avail
             if short > 0 then cost = cost + short * m.unit + m.fee end
         end
@@ -143,9 +157,9 @@ end
 local function Start(tools) return { cost = 0, tools = tools or {} } end
 
 local function RouteCost(ctx, segments)
-    local label = Start()
+    local label, held = Start(), {}
     for _, seg in ipairs(segments) do
-        local going = Going(ctx, label, seg.c, seg.from)
+        local going = Going(held, ctx, label, seg.c, seg.from)
         label = going.Label(seg.to, going.Cost(seg.to))
     end
     return label.cost
@@ -154,20 +168,21 @@ end
 -- One route kept per skill point, so a dearer one carrying stock or a tool a later step needs is
 -- dropped: the price of keeping the search fast enough to run in game.
 local function CheapestRoute(ctx, cands, skill, target, Usable, lock, tools)
-    local best, first = { [skill] = Start(tools) }, skill
+    local best, first, held = { [skill] = Start(tools) }, skill, {}
     if lock then
-        local going = Going(ctx, best[skill], lock.c, skill)
+        local going = Going(held, ctx, best[skill], lock.c, skill)
         best[lock.to] = going.Label(lock.to, going.Cost(lock.to))
         first = lock.to
     end
     local last = first
     for s = first, target - 1 do
+        ns.Slices.Pause()
         local label = best[s]
         if label then
             last = s
             for _, c in ipairs(cands) do
                 if Usable(c) and (c.learnAt or 0) <= s and c.grey > s then
-                    local going = Going(ctx, label, c, s)
+                    local going = Going(held, ctx, label, c, s)
                     for e = s + 1, math.min(c.grey, target) do
                         local cost = going.Cost(e)
                         local old = best[e]
@@ -193,16 +208,17 @@ local function KeptRoute(key, skillLine)
     return mine and mine[skillLine]
 end
 
-local function KeepRoute(key, skillLine, plan)
-    local mine = ns.db.planRoutes[key] or {}
-    ns.db.planRoutes[key] = mine
+local function KeepRoute(plan, far)
+    local mine = ns.db.planRoutes[plan.key] or {}
+    ns.db.planRoutes[plan.key] = mine
     if plan.reason or plan.reached < plan.target then
-        mine[skillLine] = nil
-        return
+        mine[plan.skillLine] = nil
+        return nil
     end
     local steps = {}
     for i, s in ipairs(plan.steps) do steps[i] = { s.recipeID, s.from, s.to } end
-    mine[skillLine] = { target = plan.target, steps = steps, far = plan.far }
+    mine[plan.skillLine] = { target = plan.target, steps = steps, far = far }
+    return mine[plan.skillLine]
 end
 
 local remade = {}
@@ -453,14 +469,9 @@ local function Prices(list, plan)
     return ns.PlanPrices.New(list, plan.key, plan.char, plan.skillLine, plan.scan)
 end
 
-local function Replan(list, plan, prof, cands, lock)
-    local priced = Prices(list, plan)
-    local best, score = CheapestRoute(priced, cands, plan.skill, plan.target, Near, lock)
-    FillSteps(plan, Prices(list, plan), best)
+local function FillPlan(list, plan, segments)
+    FillSteps(plan, Prices(list, plan), segments)
     if plan.reached < plan.target then plan.reason = "none" end
-    plan.far = FarOptions(plan, prof, list, priced, cands, score)
-    KeepRoute(plan.key, plan.skillLine, plan)
-    return plan
 end
 
 local function FollowedRoute(plan, cands)
@@ -468,13 +479,33 @@ local function FollowedRoute(plan, cands)
     return route and Followed(route, cands, plan.skill, plan.target), route
 end
 
+local function PlanID(list, key, skillLine) return ("%s:%d:%d"):format(key, skillLine, #list) end
+
 function Plan.Make(list, key, skillLine)
     local plan, prof, cands = Begin(list, key, skillLine)
     if not cands then return plan end
-    local followed, route = FollowedRoute(plan, cands)
-    if not followed then return Replan(list, plan, prof, cands) end
-    FillSteps(plan, Prices(list, plan), followed)
-    plan.far = route.far or {}
+    local priced = Prices(list, plan)
+    local segments, route = FollowedRoute(plan, cands)
+    local score
+    if not segments then
+        route = nil
+        segments, score = CheapestRoute(priced, cands, plan.skill, plan.target, Near)
+    end
+    FillPlan(list, plan, segments)
+    route = route or KeepRoute(plan)
+    if route and route.far then
+        plan.far = route.far
+        return plan
+    end
+    plan.farPending = true
+    ns.Slices.Run("far:" .. PlanID(list, key, skillLine), function()
+        return FarOptions(plan, prof, list, priced, cands, score or RouteCost(priced, segments))
+    end, function(far)
+        local shown = plan.far
+        plan.far, plan.farPending = far or {}, nil
+        if route then route.far = far end
+        if #plan.far > 0 or #shown > 0 or plan.reason == "none" then ns.Redraw() end
+    end)
     return plan
 end
 
@@ -484,41 +515,49 @@ local function Steps(segments)
     return table.concat(out, ",")
 end
 
-function Plan.Recheck(list, key, skillLine)
+local function Cheaper(list, key, skillLine)
     local plan, prof, cands = Begin(list, key, skillLine)
-    if not cands then return false end
+    if not cands then return nil end
     local followed, route = FollowedRoute(plan, cands)
-    if not followed then return false end
+    if not followed then return nil end
     local priced = Prices(list, plan)
-    local best = CheapestRoute(priced, cands, plan.skill, plan.target, Near, followed[1])
+    local best, score = CheapestRoute(priced, cands, plan.skill, plan.target, Near, followed[1])
     local last = best[#best]
-    if not last or last.to < plan.target or Steps(best) == Steps(followed) then return false end
+    if not last or last.to < plan.target or Steps(best) == Steps(followed) then return nil end
     local now = RouteCost(priced, followed)
-    if now - RouteCost(priced, best) < math.max(SAVE_MIN, now * SAVE_SHARE) then return false end
+    if now - RouteCost(priced, best) < math.max(SAVE_MIN, now * SAVE_SHARE) then return nil end
     local before = NewPlan(key, plan.char, skillLine, prof)
     before.scan = plan.scan
     FillSteps(before, Prices(list, before), followed)
-    Replan(list, plan, prof, cands, followed[1])
+    FillPlan(list, plan, best)
+    local far = FarOptions(plan, prof, list, priced, cands, score)
     local saves = not (before.unpriced or plan.unpriced) and before.cost - plan.cost or nil
-    remade[key .. ":" .. skillLine] = { before = Order(route.steps), auto = true,
-                                        saves = saves and saves > 0 and saves or nil }
-    ns.RefreshWindow()
-    return true
+    return function()
+        KeepRoute(plan, far)
+        remade[key .. ":" .. skillLine] = { before = Order(route.steps), auto = true,
+                                            saves = saves and saves > 0 and saves or nil }
+        ns.RefreshWindow()
+    end
 end
 
-function Plan.Later(list, plan)
-    if plan.later then return plan.later end
-    plan.later = {}
+function Plan.Recheck(list, key, skillLine)
+    local Apply = Cheaper(list, key, skillLine)
+    if Apply then Apply() end
+    return Apply ~= nil
+end
+
+local function LaterPlans(list, plan)
+    local out = {}
     local char, skillLine = plan.char, plan.skillLine
     local scan = ns.GetProfessionRecipes(char, skillLine)
-    if not scan or plan.reason == "scan" or plan.reason == "none" then return plan.later end
+    if not scan then return out end
     local ctx = ns.PlanPrices.New(list, plan.key, char, skillLine, scan)
     local learnt, tools = {}, {}
     if #plan.steps > 0 then
         local byID, segments = {}, {}
         for _, c in ipairs(Candidates(scan, skillLine, plan.skill, plan.target, char, plan.ways)) do byID[c.recipeID] = c end
         for i, s in ipairs(plan.steps) do
-            if not byID[s.recipeID] then return plan.later end
+            if not byID[s.recipeID] then return out end
             segments[i] = { c = byID[s.recipeID], from = s.from, to = s.to }
             for _, index in ipairs(byID[s.recipeID].tools) do tools[index] = true end
         end
@@ -546,14 +585,29 @@ function Plan.Later(list, plan)
             for _, index in ipairs(seg.c.tools) do tools[index] = true end
         end
         if #later.steps == 0 then break end
-        plan.later[#plan.later + 1] = later
+        out[#out + 1] = later
         if later.reached < target then
             later.reason = "none"
             break
         end
         learnt, start = later.learnt, target
     end
-    return plan.later
+    return out
+end
+
+function Plan.Later(list, plan)
+    local stops = plan.reason == "scan" or plan.reason == "none" or plan.reason == "cap" and not plan.nextRank
+    if stops then return {}, false end
+    if not plan.laterAsked then
+        plan.laterAsked = true
+        ns.Slices.Run("later:" .. PlanID(list, plan.key, plan.skillLine), function() return LaterPlans(list, plan) end,
+            function(later)
+                local shown = plan.later or {}
+                plan.later, plan.laterReady = later or {}, true
+                if #plan.later > 0 or #shown > 0 or #plan.steps == 0 then ns.Redraw() end
+            end)
+    end
+    return plan.later or {}, not plan.laterReady
 end
 
 local queue, order, running, generation = {}, {}, false, 0
@@ -572,9 +626,12 @@ function RunQueue()
     if not job then return end
     queue[id] = nil
     running = true
-    xpcall(function() Plan.Recheck(job.list, job.key, job.skillLine) end, geterrorhandler())
-    running = false
-    if order[1] then Schedule(NEXT_CHECK) end
+    local stamp = ns.dataStamp
+    ns.Slices.Run("recheck", function() return Cheaper(job.list, job.key, job.skillLine) end, function(Apply)
+        if Apply and stamp == ns.dataStamp then xpcall(Apply, geterrorhandler()) end
+        running = false
+        if order[1] then Schedule(NEXT_CHECK) end
+    end)
 end
 
 local function Later(id, list, key, skillLine)
@@ -585,11 +642,16 @@ end
 
 local kept = {}
 function Plan.Cached(list, key, skillLine)
-    local id = ("%s:%d:%d"):format(key, skillLine, #list)
+    local id = PlanID(list, key, skillLine)
     local k = kept[id]
     if not (k and k.stamp == ns.dataStamp and k.window == ns.db.window.plan) then
+        local old = k and k.plan
         k = { stamp = ns.dataStamp, window = ns.db.window.plan, plan = Plan.Make(list, key, skillLine) }
         kept[id] = k
+        if old and k.plan and old.target == k.plan.target then
+            if k.plan.farPending then k.plan.far = old.far end
+            k.plan.later = old.later
+        end
         if k.plan and k.plan.steps[1] and not k.plan.reason then Later(id, list, key, skillLine) end
     end
     return k.plan

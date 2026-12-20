@@ -81,6 +81,14 @@ local function AddMissing(list, extra)
     end
 end
 
+-- The library puts the vendors its author met in game after Vanilla's, also one already there.
+local function WithoutDoubles(list)
+    local kept = {}
+    AddMissing(kept, list)
+    kept.total = list.total - (#list - #kept)
+    return kept
+end
+
 -- The library has the Alliance quartermasters only; QuestieDB has the Horde ones too.
 local function AddQuestie(sources, recipeID)
     for kind, extra in pairs(QuestieSources(recipeID) or {}) do
@@ -131,6 +139,7 @@ function ns.RecipeSources(recipeID)
     local db = Library()
     local sources = db and db:GetRecipeSources(recipeID)
     if not sources then return QuestieSources(recipeID) or PatternVendors(recipeID) end
+    if sources.vendor then sources.vendor = WithoutDoubles(sources.vendor) end
     AddQuestie(sources, recipeID)
     if sources.vendor then AddItemVendors(sources.vendor, recipeID) end
     if sources.trainer and sources.vendor and not TrainerListed(recipeID) then sources.trainer = nil end

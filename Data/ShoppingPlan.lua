@@ -15,9 +15,9 @@ local ShortName = ns.UI.ShortName
 local MAX_DEPTH = 4
 
 function ns.ItemPrice(itemID, char)
-    local vendor = ns.Places.Vendors(itemID, char)
-    if vendor and vendor.price then return vendor.price, "vendor" end
-    local price = ns.AH.GetPrice(itemID)
+    local price = ns.Places.Price(itemID, char)
+    if price then return price, "vendor" end
+    price = ns.AH.GetPrice(itemID)
     if price then return price, "ah" end
 end
 

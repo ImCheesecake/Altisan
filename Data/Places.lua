@@ -142,6 +142,27 @@ local function QuestLabel(questID, quest)
     return (title and ("Quest: " .. title) or "Quest") .. (quest.hidden == "seasonal" and " (holiday)" or "")
 end
 
+local mapsOf = {}
+function Places.Maps(recipeID, kind, char)
+    local mine = SideOf(char)
+    local id = recipeID .. kind .. (mine or "")
+    if not mapsOf[id] then
+        local db, maps, seen = QuestDB(), {}, {}
+        for _, entry in ipairs((ns.RecipeSources(recipeID) or {})[kind] or {}) do
+            local npc = Places.NPC(entry.id)
+            if npc and OnMySide(npc.friendlyToFaction, mine) then
+                local _, mapID = Spot(db, entry.id, npc.zoneID)
+                if mapID and not seen[mapID] then
+                    seen[mapID] = true
+                    maps[#maps + 1] = mapID
+                end
+            end
+        end
+        mapsOf[id] = maps
+    end
+    return mapsOf[id]
+end
+
 function Places.ForRecipe(recipeID, char)
     local db = QuestDB()
     local sources = ns.RecipeSources(recipeID)
@@ -244,12 +265,11 @@ function Places.Kept(kept, recipeID, char)
 end
 
 -- LibItemDB keeps at most 8 vendors per item, lowest NPC IDs first: a full list may lack your
--- capital's vendor.
+-- capital's vendor. Those it learned in game, without a side, come on top of the 8.
 local MAX_VENDORS = 8
 local vendorsOf = {}
 
-function Places.Vendors(itemID, char)
-    local mine = SideOf(char)
+local function Sold(itemID, mine)
     local key = itemID .. (mine or "")
     local sold = vendorsOf[key]
     if sold == nil then
@@ -258,9 +278,9 @@ function Places.Vendors(itemID, char)
         local count, ours, listed = 0, {}, {}
         for _, row in ipairs(rows or {}) do
             if row.kind == "vendor" then
-                count, listed[row.id] = count + 1, true
-                -- A vendor the library learned in game has no faction: the NPC's own says it.
-                local side = row.side ~= "" and row.side or (Places.NPC(row.id) or {}).friendlyToFaction
+                local learned = row.side == ""
+                count, listed[row.id] = count + (learned and 0 or 1), true
+                local side = learned and (Places.NPC(row.id) or {}).friendlyToFaction or row.side
                 if not side or side == "" or OnMySide(side, mine) then ours[#ours + 1] = row end
             end
         end
@@ -277,8 +297,19 @@ function Places.Vendors(itemID, char)
             price = stackPrice and stackPrice / stack or not ns.Favor.IsItem(itemID) and ns.RecipePrices[itemID] or nil } or false
         vendorsOf[key] = sold
     end
+    return sold or nil
+end
+
+function Places.Price(itemID, char)
+    local sold = Sold(itemID, SideOf(char))
+    return sold and (ns.Merchant.Gold(itemID) or sold.price) or nil
+end
+
+function Places.Vendors(itemID, char)
+    local mine = SideOf(char)
+    local sold = Sold(itemID, mine)
     if not sold then return nil end
-    local info = { price = ns.Merchant.Gold(itemID) or sold.price, stack = sold.stack, places = {} }
+    local info = { price = Places.Price(itemID, char), stack = sold.stack, places = {} }
     if sold.count < MAX_VENDORS then
         local db, here = QuestDB(), Here()
         for _, row in ipairs(sold.ours) do

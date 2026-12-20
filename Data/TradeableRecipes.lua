@@ -1,5 +1,5 @@
 -- TradeableRecipes.lua: the recipe items that don't bind, so they can be mailed and sold at the
--- auction house. From Forever's ItemSparse, build 1.60.1.71427.
+-- auction house. From Forever's ItemSparse, build 1.60.1.71542.
 local _, ns = ...
 
 ns.TradeableRecipes = {
@@ -1409,6 +1409,15 @@ ns.TradeableRecipes = {
     [238327] = true,
     [238328] = true,
     [238329] = true,
+    [249488] = true,
+    [250174] = true,
+    [250175] = true,
+    [250176] = true,
+    [250177] = true,
+    [250178] = true,
+    [250180] = true,
+    [250183] = true,
+    [250189] = true,
     [250363] = true,
     [250366] = true,
     [250368] = true,

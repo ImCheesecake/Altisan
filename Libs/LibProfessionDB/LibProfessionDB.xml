@@ -1,5 +1,5 @@
 <Ui xmlns="http://www.blizzard.com/wow/ui/">
-<!-- LibProfessionDB v1.10.2 (MIT, by Pimptasty), copied into Recipe Radar. Only its Forever
+<!-- LibProfessionDB v1.10.4 (GPL-3.0, by Pimptasty), copied into Recipe Radar. Only its Forever
      data is included, in the order its own ProfessionDB_Camelot.toc loads it. Its addon
      bootstrap (ProfessionDB.lua, the optional guild version check) is left out, so it needs
      neither Ace3 nor VersionCheck-1.0. To update: replace LibProfessionDB-1.0.lua and

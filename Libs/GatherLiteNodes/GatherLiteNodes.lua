@@ -1,10 +1,10 @@
 -- GatherLiteNodes: the Herbalism or Mining skill each herb and ore node needs, by object ID (LibItemDB's).
--- From GatherLite's scripts/nodes.lua (MIT, by Wuild), commit b8d87b5c53efbe92b8157308d5cc2a8adac40fd6. Written by Altisan's dev/gatherlite.js.
+-- From GatherLite's scripts/nodes.lua (MIT, by Wuild), commit cb79c237b0e383eaab1699091be1e28c156117a9. Written by Altisan's dev/gatherlite.js.
 
 local _, ns = ...
 
 ns.GatherLiteNodes = {
-    commit = "b8d87b5c53efbe92b8157308d5cc2a8adac40fd6",
+    commit = "cb79c237b0e383eaab1699091be1e28c156117a9",
     skill = {
 [324]=245,
 [1610]=65,

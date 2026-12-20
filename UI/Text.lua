@@ -215,7 +215,7 @@ function UI.ItemClick(itemID)
 end
 
 function UI.RedrawWindow()
-    ns.RefreshWindow()
+    ns.Redraw()
 end
 
 function UI.TimeAgo(when)
