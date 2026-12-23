@@ -8,6 +8,8 @@ ns.ItemQuests = Quests
 
 local SIDE_RACES = { A = { 1, 3, 4, 7 }, H = { 2, 5, 6, 8 } }
 local LAST_CLASSIC_RACE = 8
+-- Forever's own races don't sit at their race ID in a mask.
+local FOREVER_RACE_BIT = { [95] = 33, [96] = 34 }
 
 -- Quests the server had no data for: the library lists Classic's, not what Forever kept.
 local missing, asked = {}, {}
@@ -18,7 +20,8 @@ local function ForMyRace(mask)
     if mask == 0 then return true end
     local race = select(3, UnitRace("player"))
     if race and race <= LAST_CLASSIC_RACE then return HasID(mask, race) end
-    -- Forever's own races aren't in Classic's masks: they get what their whole side gets.
+    if FOREVER_RACE_BIT[race] and HasID(mask, FOREVER_RACE_BIT[race]) then return true end
+    -- Classic's masks lack Forever's own races: they get what their whole side gets.
     for _, id in ipairs(SIDE_RACES[ns.Places.SideOf()] or {}) do
         if not HasID(mask, id) then return false end
     end
@@ -45,7 +48,7 @@ local function HandedIn(questID)
 end
 
 local function CanStillDo(questID, quest)
-    if quest.hidden or missing[questID] or HandedIn(questID) then return false end
+    if quest.hidden or quest.held or missing[questID] or HandedIn(questID) then return false end
     for _, other in ipairs(quest.exclusiveTo) do
         if HandedIn(other) then return false end
     end
@@ -90,15 +93,32 @@ local function AddOnce(list, byName, name, need)
     list[#list + 1] = byName[name]
 end
 
+local function ForeverQuest(row, itemID)
+    return {
+        held = row.held, exclusiveTo = {}, requiredRaces = row.races, requiredClasses = row.classes,
+        requiredSkill = row.skill and { skill = row.skill },
+        startedBy = { npcs = row.givers, objects = {}, items = {} },
+        objectives = { items = { { id = itemID, count = row.items[itemID] } } },
+    }
+end
+
+local function Asking(db, itemID)
+    local quests = {}
+    for _, questID in ipairs(db:GetQuestsInvolvingItem(itemID) or {}) do quests[questID] = db:GetQuest(questID) end
+    for questID, row in pairs(ns.QuestieForever and ns.QuestieForever.quests or {}) do
+        if row.items[itemID] then quests[questID] = ForeverQuest(row, itemID) end
+    end
+    return quests
+end
+
 function Quests.For(itemID)
     local inLog, open, loading = {}, {}, false
     local logNames, openNames = {}, {}
     local db = ns.Places.QuestDB()
     if not (db and C_QuestLog) then return inLog, open, loading end
     local titles = TitlesInLog()
-    for _, questID in ipairs(db:GetQuestsInvolvingItem(itemID) or {}) do
-        local quest = db:GetQuest(questID)
-        local need = quest and Needed(quest, itemID)
+    for questID, quest in pairs(Asking(db, itemID)) do
+        local need = Needed(quest, itemID)
         if need and titles[questID] then
             AddOnce(inLog, logNames, titles[questID], need)
         elseif need and CanStillDo(questID, quest) then

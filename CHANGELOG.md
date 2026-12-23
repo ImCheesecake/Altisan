@@ -6,7 +6,8 @@ Item tooltips now name the quests that need a material, so you don't throw away 
 
 ### New
 
-- **Item tooltips:** a material none of your characters craft with now shows the quests that ask for it and how many they need, like "Quest: Crystal Force (10)". Hold Shift to see more. Quests your character can't take, has already handed in or has outleveled (grey) are left out. Quests new in Forever aren't in the data yet.
+- **Item tooltips:** a material none of your characters craft with now shows the quests that ask for it and how many they need, like "Quest: Crystal Force (10)". Hold Shift to see more. Quests your character can't take, has already handed in or has outleveled (grey) are left out.
+- **Item tooltips:** this includes quests that are new in Forever. A few show no number, because the data doesn't say how many they need. A Craftsman's Writ shows only while it is in your quest log.
 - **Item tooltips:** a material like that for a quest in your quest log says **Keep it for your quest** in green.
 
 ### Changed

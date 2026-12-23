@@ -36,5 +36,5 @@ To rebuild it, clone QuestieDB, then run:
 ```
 cd dev
 npm install fengari@0.1.4
-node questiedb.js <path to QuestieDB>
+node questiedb.js <path to QuestieDB> <game build, like 1.60.1.71619>
 ```

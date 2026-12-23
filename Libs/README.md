@@ -14,7 +14,7 @@ Altisan embeds these libraries unchanged. Each belongs to its authors.
 | ForeverTracker | shortest-path-forever commit 7231cca (2026-11-09), `UI/TrackerQuestie.lua`, `TrackerEqot.lua`, `TrackerLock.lua`, `TrackerOrder.lua`, `TrackerHost.lua` | GPL-3.0-or-later (`LICENSE`) | https://github.com/cjber/shortest-path-forever |
 | GatherLiteNodes | GatherLite commit b8d87b5 (`scripts/nodes.lua`, its herb and ore rows the same since 2026-11-11), the skill each herb and ore node needs | MIT (`LICENSE`) | https://github.com/Wuild/GatherLite |
 | ForeverDBZones | ForeverDB 0.92.6 (`Data/Zones.lua`, 2026-12-21), each zone's side and level range | GPL-3.0 with an attribution term (`LICENSE.txt`, `NOTICE.txt`, `COPYING.txt`) | https://www.curseforge.com/wow/addons/foreverdb (project 1725334, file 10493099) |
-| QuestieDBForever | QuestieDB commit 5a68449 (2026-12-22), Forever recipe sources, item vendors and their NPCs | GPLv3 (`LICENSE.md`) | https://github.com/Questie/QuestieDB |
+| QuestieDBForever | QuestieDB commit 5a68449 (2026-12-22), Forever recipe sources, item vendors, Forever's own quests that ask for a material, and their NPCs | GPLv3 (`LICENSE.md`) | https://github.com/Questie/QuestieDB |
 
 All three Lib*DB are by Pimptasty (the name in their licences), https://www.curseforge.com/members/pmptasty on CurseForge.
 
@@ -71,11 +71,12 @@ commit by BreakBB or Logonz, on its `LICENSE.md` GPLv3 list), never its Classic 
 vendors, drops and quests for each recipe LibProfessionDB's `Sources.lua` has no source for (its
 `VendorSources.lua`, the Alliance Merchant's Favor quartermasters and 56 other vendors its author visited, isn't read, so the
 Horde ones stay), the vendors of every
-item it has them for (Forever's own items, which LibItemDB's lists lack), and the NPCs
+item it has them for (Forever's own items, which LibItemDB's lists lack), Forever's own quests that
+ask for a crafting material (67, those LibQuestDB lacks; how many is read from the quest's text), and the NPCs
 those name that LibQuestDB lacks or knows only from its capture (Altisan takes QuestieDB's faction
 for those). QuestieDB's rows come from Wowhead's Forever data. To update:
-`git clone https://github.com/Questie/QuestieDB`, then `cd dev && node questiedb.js <that folder>`
-(it writes the file and copies the licence), and change the commit above.
+`git clone https://github.com/Questie/QuestieDB`, then `cd dev && node questiedb.js <that folder> <Forever build>`
+(the build is for the item names on wago.tools, used only to read the amounts; it writes the file and copies the licence), and change the commit above.
 
 ForeverDBZones isn't a library but one of ForeverDB's data files, copied unchanged: for each
 zone (by map ID) its continent, side, level range (each faction's too), quest hubs with their own

@@ -95,7 +95,8 @@ local function QuestLines(itemID, Line, withNames)
         for _, quest in ipairs(quests) do
             if shown == most then return end
             shown = shown + 1
-            Line(Color(hex, start) .. Color(ns.UI.TEXT.white, ("%s (%d)"):format(quest.name, quest.need)))
+            local text = quest.need > 0 and ("%s (%d)"):format(quest.name, quest.need) or quest.name
+            Line(Color(hex, start) .. Color(ns.UI.TEXT.white, text))
         end
     end
     NameQuests(inLog, "Keep it for your quest ", ns.UI.GAME.tooltipGreen)
