@@ -11,6 +11,8 @@ local function QuestDB()
     return LibStub and LibStub("LibQuestDB-1.0", true)
 end
 
+Places.QuestDB = QuestDB
+
 local FACTION = { Alliance = "A", Horde = "H" }
 
 local function MyFaction() return FACTION[UnitFactionGroup("player") or ""] end

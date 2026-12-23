@@ -56,9 +56,7 @@ local function Craftable(recipe)
 end
 
 local function ProfessionByLine(char, skillLine)
-    for _, prof in ipairs(char and char.professions or {}) do
-        if prof.skillLine == skillLine and not ns.GATHERING[prof.skillLine] then return prof end
-    end
+    return not ns.GATHERING[skillLine] and ns.CharProfession(char, skillLine) or nil
 end
 
 -- ScrollBox only makes the row frames that fit and reuses them while scrolling.

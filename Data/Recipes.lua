@@ -353,6 +353,12 @@ local function FillFromAccount(scan)
     for _, id in ipairs(extra) do scan.order[#scan.order + 1] = id end
 end
 
+function ns.CharProfession(char, skillLine)
+    for _, prof in ipairs(char and char.professions or {}) do
+        if prof.skillLine == skillLine then return prof end
+    end
+end
+
 function ns.HasFullList(scan)
     return scan ~= nil and (scan.scanned ~= nil or scan.listFrom ~= nil)
 end

@@ -271,10 +271,7 @@ function ns.ShoppingPlan(list)
     for _, p in ipairs(plans) do
         local skillPlan, entry = p.plan, byKey[p.plan.key]
         local s = status[skillPlan.key] or { "", TEXT.muted }
-        local prof
-        for _, pr in ipairs(skillPlan.char.professions or {}) do
-            if pr.skillLine == skillPlan.skillLine then prof = pr end
-        end
+        local prof = ns.CharProfession(skillPlan.char, skillPlan.skillLine)
         for _, step in ipairs(skillPlan.steps) do
             if step.learnFrom == "vendor" then
                 NeedRecipeItem(skillPlan.key, step.recipeID, step.way ~= nil and step.way.how == "ah")

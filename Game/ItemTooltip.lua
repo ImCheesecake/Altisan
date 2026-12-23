@@ -9,6 +9,8 @@ ns.ItemTooltip = Tip
 local MAX_SHIFT = 3
 local MAX_PLACES = 2
 local MAX_LATER = 2
+local MAX_QUESTS = 2
+local MAX_QUESTS_SHIFT = 8
 
 local INDENT = "   "
 -- ns.UI loads after this file, so both are looked up when called.
@@ -85,6 +87,27 @@ local function FriendLines(itemID, Line)
     end
 end
 
+local function QuestLines(itemID, Line, withNames)
+    local inLog, open, loading = ns.ItemQuests.For(itemID)
+    local most = withNames and MAX_QUESTS_SHIFT or MAX_QUESTS
+    local shown = 0
+    local function NameQuests(quests, start, hex)
+        for _, quest in ipairs(quests) do
+            if shown == most then return end
+            shown = shown + 1
+            Line(Color(hex, start) .. Color(ns.UI.TEXT.white, ("%s (%d)"):format(quest.name, quest.need)))
+        end
+    end
+    NameQuests(inLog, "Keep it for your quest ", ns.UI.GAME.tooltipGreen)
+    if withNames or #inLog == 0 then NameQuests(open, "Quest: ", ns.UI.TEXT.light) end
+    local more = #inLog + #open - shown
+    if more > 0 then Line(Color(ns.UI.TEXT.light, "and " .. ns.UI.Count(more, "more quest", "more quests"))) end
+    if shown == 0 then
+        Line(Color(ns.UI.TEXT.light, loading and "Quests ask for it (loading names)" or "None of your characters craft with this"))
+    end
+    return more > 0 and not withNames
+end
+
 function Tip.Lines(itemID, list, withNames)
     local lines, blankNext = {}, false
     local function Line(text, right)
@@ -145,6 +168,7 @@ function Tip.Lines(itemID, list, withNames)
     local soon = #people
     for _, u in ipairs(farther) do AddUse(u) end
 
+    local moreQuests = false
     if soon > 0 then
         local names = {}
         for i = 1, soon do names[i] = ShortName(people[i].entry) end
@@ -152,7 +176,7 @@ function Tip.Lines(itemID, list, withNames)
     elseif #farther > 0 then
         for _, pair in ipairs(LaterLines(farther)) do Line(pair[1], pair[2]) end
     elseif not HasOwnUse(itemID) then
-        Line(Color(ns.UI.TEXT.light, "No use for your characters' crafting"))
+        moreQuests = QuestLines(itemID, Line, withNames)
     end
 
     for _, text in ipairs(TrackedLines(itemID, list)) do Line(text) end
@@ -186,6 +210,7 @@ function Tip.Lines(itemID, list, withNames)
     end
 
     if not withNames and #people > 0 then Line(Color(ns.UI.TEXT.light, "Shift: who uses it and for what")) end
+    if moreQuests then Line(Color(ns.UI.TEXT.light, "Shift: all quests")) end
     return lines
 end
 
@@ -230,6 +255,25 @@ local function OnItemTooltip(tooltip, data)
     tooltip:AddLine(" ")
 end
 
+local function RedrawShown()
+    for _, tooltip in ipairs({ GameTooltip, ItemRefTooltip }) do
+        if tooltip and tooltip:IsShown() and tooltip.RefreshData and tooltip.GetItem
+            and tooltip:GetItem() and not OwnTooltip(tooltip) then
+            tooltip:RefreshData()
+        end
+    end
+end
+
+local redrawQueued = false
+local function RedrawSoon()
+    if redrawQueued then return end
+    redrawQueued = true
+    C_Timer.After(0, function()
+        redrawQueued = false
+        RedrawShown()
+    end)
+end
+
 function Tip.Init()
     if not (TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType) then
         return
@@ -240,12 +284,10 @@ function Tip.Init()
     local watcher = CreateFrame("Frame")
     watcher:RegisterEvent("MODIFIER_STATE_CHANGED")
     watcher:SetScript("OnEvent", function(_, _, key)
-        if not (key and key:find("SHIFT")) then return end
-        for _, tooltip in ipairs({ GameTooltip, ItemRefTooltip }) do
-            if tooltip and tooltip:IsShown() and tooltip.RefreshData and tooltip.GetItem
-                and tooltip:GetItem() and not OwnTooltip(tooltip) then
-                tooltip:RefreshData()
-            end
-        end
+        if key and key:find("SHIFT") then RedrawShown() end
+    end)
+
+    ns.OnEvent("QUEST_DATA_LOAD_RESULT", function(questID, success)
+        if ns.ItemQuests.OnLoaded(questID, success) then RedrawSoon() end
     end)
 end

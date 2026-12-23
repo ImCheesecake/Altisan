@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.22.2 (2026-12-23)
+
+Item tooltips now name the quests that need a material, so you don't throw away something you'll want later.
+
+### New
+
+- **Item tooltips:** a material none of your characters craft with now shows the quests that ask for it and how many they need, like "Quest: Crystal Force (10)". Hold Shift to see more. Quests your character can't take, has already handed in or has outleveled (grey) are left out. Quests new in Forever aren't in the data yet.
+- **Item tooltips:** a material like that for a quest in your quest log says **Keep it for your quest** in green.
+
+### Changed
+
+- **Item tooltips:** "No use for your characters' crafting" now reads "None of your characters craft with this". The item can still be worth keeping.
+
 ## 0.22.1 (2026-12-20)
 
 Opening a plan no longer freezes the game, and recipes are up to date with the newest game build.

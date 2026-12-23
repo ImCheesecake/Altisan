@@ -40,7 +40,6 @@ keep the notices in the files, and credit "Data from ForeverDB.net
    to the CMaNGOS project.
    - Data/QuestClassic.lua is derived from it as a whole.
    - Data/Gather.lua, Data/Loot.lua, Data/Rares.lua, Data/DungeonMaps.lua,
-     Data/DungeonBosses.lua,
      Data/QuestGuide.lua, Data/QuestXP.lua, Data/Items.lua, Data/NPCs.lua,
      Data/Collections.lua, Data/GearSources.lua, Data/Supplies.lua,
      Data/Zones.lua and Data/Travel.lua contain entries derived from it,
@@ -49,7 +48,6 @@ keep the notices in the files, and credit "Data from ForeverDB.net
    ForeverDB.net converts it with its own generator scripts (build_addon_quests.py,
    build_addon_questxp.py, build_addon_gathering.py, build_addon_loot.py,
    build_addon_rares.py, build_dungeon_maps.py, build_addon_guide.py,
-   build_addon_dungeonbosses.py,
    build_addon_data.py, build_addon_collections.py, build_addon_gearfinder.py,
    build_addon_supplies.py, build_zone_levels.py, build_addon_travel.py).
    The generated Lua files are the source we distribute; the generator scripts

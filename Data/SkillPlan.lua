@@ -442,10 +442,7 @@ end
 
 local function Begin(list, key, skillLine)
     local char = ns.db.characters[key]
-    local prof
-    for _, p in ipairs(char and char.professions or {}) do
-        if p.skillLine == skillLine then prof = p end
-    end
+    local prof = ns.CharProfession(char, skillLine)
     if not (prof and (ns.CRAFTING[skillLine] or ns.SECONDARY[skillLine])) then return nil end
     local skill, target = prof.skill or 0, prof.maxSkill or 0
     if target <= 0 then return nil end

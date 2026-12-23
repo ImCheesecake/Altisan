@@ -1,5 +1,5 @@
 -- RecipePrices.lua: what a vendor asks for a recipe item LibItemDB has no price for (base price,
--- before any reputation discount). From Forever's ItemSparse, build 1.60.1.71542.
+-- before any reputation discount). From Forever's ItemSparse, build 1.60.1.71619.
 local _, ns = ...
 
 ns.RecipePrices = {
